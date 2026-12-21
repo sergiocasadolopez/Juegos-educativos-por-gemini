@@ -27,6 +27,22 @@ export interface SimuladorChartSource {
   estimarDemandaYCostes: () => [number, number];
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E8F0',
+  borderRadius: '8px',
+  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+  fontSize: '12px',
+  fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+  color: '#0F172A',
+};
+
+const TICK_STYLE = {
+  fontSize: 11,
+  fill: '#64748B',
+  fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+};
+
 export function IpcChart({ simulador }: { simulador: SimuladorChartSource }) {
   const data = simulador.historial_ipc.map((val, i) => ({
     anio:
@@ -40,32 +56,45 @@ export function IpcChart({ simulador }: { simulador: SimuladorChartSource }) {
   const maxIpc = Math.max(110, Math.max(...simulador.historial_ipc) + 5);
 
   return (
-    <div className="w-full h-64 bg-white rounded border border-[#dfe6e9] p-2">
-      <div className="text-center text-sm font-bold text-[#2c3e50] mb-1">
-        Evolución del IPC
+    <div className="w-full h-68 bg-white rounded-xl border border-[#E2E8F0] p-4 shadow-sm">
+      <div className="flex items-baseline justify-between mb-2">
+        <h3 className="text-sm font-semibold text-[#0F172A]">
+          Evolución del IPC
+        </h3>
+        <span className="text-[11px] font-mono text-[#64748B]">Base 100</span>
       </div>
-      <div className="w-full h-[calc(100%-24px)]">
+      <div className="w-full h-[calc(100%-28px)]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-            <CartesianGrid stroke="#dfe6e9" strokeDasharray="3 3" />
-            <XAxis dataKey="anio" tick={{ fontSize: 11 }} stroke="#2c3e50" />
+          <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+            <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="anio"
+              tick={TICK_STYLE}
+              stroke="#CBD5E1"
+              tickLine={false}
+            />
             <YAxis
               domain={[Math.floor(minIpc), Math.ceil(maxIpc)]}
-              tick={{ fontSize: 11 }}
-              stroke="#2c3e50"
+              tick={TICK_STYLE}
+              stroke="#CBD5E1"
+              tickLine={false}
+              axisLine={false}
+              width={44}
             />
             <Tooltip
+              contentStyle={TOOLTIP_STYLE}
               formatter={(value) => [`${Number(value).toFixed(1)} pts`, 'IPC']}
               labelFormatter={(label) => `Año ${label}`}
             />
-            <ReferenceLine y={100} stroke="#7f8c8d" strokeDasharray="4 4" />
+            <ReferenceLine y={100} stroke="#94A3B8" strokeDasharray="4 4" />
             <Line
               type="monotone"
               dataKey="ipc"
               name="IPC (base 100)"
-              stroke="#2980b9"
-              strokeWidth={3}
-              dot={{ r: 3.5, fill: '#2980b9', stroke: '#fff', strokeWidth: 1 }}
+              stroke="#0284C7"
+              strokeWidth={2.5}
+              dot={{ r: 3.5, fill: '#0284C7', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+              activeDot={{ r: 5, fill: '#0284C7' }}
               isAnimationActive={false}
             />
           </LineChart>
@@ -106,36 +135,48 @@ export function RentabilidadChart({
   const maxR = Math.max(20, ...(allVals.length ? allVals : [0]));
 
   return (
-    <div className="w-full h-64 bg-white rounded border border-[#dfe6e9] p-2">
-      <div className="text-center text-sm font-bold text-[#2c3e50] mb-1">
-        Análisis de Rentabilidad Neta (%)
+    <div className="w-full h-68 bg-white rounded-xl border border-[#E2E8F0] p-4 shadow-sm">
+      <div className="flex items-baseline justify-between mb-2">
+        <h3 className="text-sm font-semibold text-[#0F172A]">
+          Rentabilidad neta por empresa
+        </h3>
+        <span className="text-[11px] font-mono text-[#64748B]">%</span>
       </div>
-      <div className="w-full h-[calc(100%-24px)]">
+      <div className="w-full h-[calc(100%-28px)]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-            <CartesianGrid stroke="#dfe6e9" strokeDasharray="2 2" />
-            <XAxis dataKey="anio" tick={{ fontSize: 11 }} stroke="#2c3e50" />
+          <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+            <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="anio"
+              tick={TICK_STYLE}
+              stroke="#CBD5E1"
+              tickLine={false}
+            />
             <YAxis
               domain={[Math.floor(minR), Math.ceil(maxR)]}
               tickFormatter={(v) => `${v}%`}
-              tick={{ fontSize: 11 }}
-              stroke="#2c3e50"
+              tick={TICK_STYLE}
+              stroke="#CBD5E1"
+              tickLine={false}
+              axisLine={false}
+              width={48}
             />
             <Tooltip
+              contentStyle={TOOLTIP_STYLE}
               formatter={(value) => [`${Number(value).toFixed(1)}%`]}
               labelFormatter={(label) => `Año ${label}`}
             />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
-            <ReferenceLine y={0} stroke="#2c3e50" strokeDasharray="4 4" strokeWidth={1.5} />
+            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+            <ReferenceLine y={0} stroke="#475569" strokeDasharray="4 4" strokeWidth={1.2} />
             {simulador.empresas.map((emp) => (
               <Line
                 key={emp.nombre}
                 type="monotone"
                 dataKey={emp.nombre}
-                name={emp.quebrada ? `${emp.nombre} (X)` : emp.nombre}
+                name={emp.quebrada ? `${emp.nombre} (Q)` : emp.nombre}
                 stroke={emp.color}
-                strokeWidth={2}
-                dot={{ r: 3, fill: emp.color, stroke: '#fff', strokeWidth: 1 }}
+                strokeWidth={2.2}
+                dot={{ r: 3, fill: emp.color, stroke: '#FFFFFF', strokeWidth: 1.5 }}
                 isAnimationActive={false}
               />
             ))}
@@ -174,35 +215,50 @@ export function CapitalChart({
   });
 
   return (
-    <div id={svgId} className="w-full h-80 bg-white rounded border border-[#dfe6e9] p-3">
-      <div className="text-center text-sm font-bold text-[#2c3e50] mb-1">
-        Evolución del Capital Disponible de las Constructoras
+    <div
+      id={svgId}
+      className="w-full h-80 bg-white rounded-xl border border-[#E2E8F0] p-4 shadow-sm"
+    >
+      <div className="flex items-baseline justify-between mb-2">
+        <h3 className="text-sm font-semibold text-[#0F172A]">
+          Evolución del capital disponible
+        </h3>
+        <span className="text-[11px] font-mono text-[#64748B]">EUR</span>
       </div>
-      <div className="w-full h-[calc(100%-24px)]">
+      <div className="w-full h-[calc(100%-28px)]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 10, right: 20, left: 20, bottom: 10 }}>
-            <CartesianGrid stroke="#dfe6e9" strokeDasharray="3 3" />
-            <XAxis dataKey="anio" tick={{ fontSize: 11 }} stroke="#2c3e50" />
+          <LineChart data={data} margin={{ top: 10, right: 16, left: 10, bottom: 6 }}>
+            <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="anio"
+              tick={TICK_STYLE}
+              stroke="#CBD5E1"
+              tickLine={false}
+            />
             <YAxis
-              width={90}
-              tickFormatter={(v) => `${fmtEur(Number(v))}€`}
-              tick={{ fontSize: 10 }}
-              stroke="#2c3e50"
+              width={92}
+              tickFormatter={(v) => `${fmtEur(Number(v))} €`}
+              tick={TICK_STYLE}
+              stroke="#CBD5E1"
+              tickLine={false}
+              axisLine={false}
             />
             <Tooltip
+              contentStyle={TOOLTIP_STYLE}
               formatter={(value) => [`${fmtEur(Number(value))} €`]}
               labelFormatter={(label) => `Año ${label}`}
             />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
             <ReferenceLine
               y={0}
-              stroke="#e74c3c"
-              strokeDasharray="3 3"
+              stroke="#DC2626"
+              strokeDasharray="4 4"
               label={{
-                value: 'Límite Bancarrota',
+                value: 'Límite bancarrota',
                 position: 'insideTopRight',
-                fill: '#e74c3c',
+                fill: '#DC2626',
                 fontSize: 10,
+                fontFamily: '"Plus Jakarta Sans", sans-serif',
               }}
             />
             {simulador.empresas.map((emp) => (
@@ -212,8 +268,8 @@ export function CapitalChart({
                 dataKey={emp.nombre}
                 name={emp.quebrada ? `${emp.nombre} (Quebrada)` : emp.nombre}
                 stroke={emp.color}
-                strokeWidth={2.5}
-                dot={{ r: 3.5, fill: emp.color, stroke: '#fff', strokeWidth: 1 }}
+                strokeWidth={2.4}
+                dot={{ r: 3.5, fill: emp.color, stroke: '#FFFFFF', strokeWidth: 1.5 }}
                 isAnimationActive={false}
               />
             ))}
@@ -255,7 +311,7 @@ export function PiramideChart({
   const ticks = [-escalaMax, -escalaMax / 2, 0, escalaMax / 2, escalaMax];
 
   return (
-    <div className="w-full bg-white rounded border border-[#dfe6e9] p-2">
+    <div className="w-full bg-white rounded-xl border border-[#E2E8F0] p-4 shadow-sm">
       <svg
         id={svgId}
         viewBox={`0 0 ${width} ${height}`}
@@ -268,31 +324,33 @@ export function PiramideChart({
           y={20}
           textAnchor="middle"
           fontSize="14"
-          fontWeight="bold"
-          fill="#2c3e50"
+          fontWeight="600"
+          fill="#0F172A"
+          fontFamily='"Plus Jakarta Sans", sans-serif'
         >
-          Pirámide Demográfica - Año {simulador.ano_actual}
+          Pirámide Demográfica · Año {simulador.ano_actual}
         </text>
         <text
           x={width / 2}
           y={36}
           textAnchor="middle"
           fontSize="11"
-          fill="#555"
+          fill="#64748B"
+          fontFamily='"IBM Plex Mono", monospace'
         >
-          Población Total: {fmtEur(total)} hab. | Demanda Neta: {fmtEur(demandaNeta)} casas | Liberadas: {fmtEur(casasLiberadas)}
+          Población: {fmtEur(total)} hab. · Demanda neta: {fmtEur(demandaNeta)} · Liberadas: {fmtEur(casasLiberadas)}
         </text>
 
         {/* Legend */}
-        <g fontSize="10">
-          <rect x={76} y={45} width={10} height={10} fill="#2980b9" />
-          <text x={90} y={54} fill="#2c3e50">Hombres (50%)</text>
-          <rect x={180} y={45} width={10} height={10} fill="#16a085" />
-          <text x={194} y={54} fill="#2c3e50">Mujeres (50%)</text>
-          <rect x={282} y={45} width={10} height={10} fill="#d4efdf" stroke="#1e8449" strokeWidth="0.6" />
-          <text x={296} y={54} fill="#1e8449" fontWeight="bold">25-29: Emancipación</text>
-          <rect x={428} y={45} width={10} height={10} fill="#fadbd8" stroke="#c0392b" strokeWidth="0.6" />
-          <text x={442} y={54} fill="#c0392b" fontWeight="bold">70-85+: Liberadas</text>
+        <g fontSize="10" fontFamily='"Plus Jakarta Sans", sans-serif'>
+          <rect x={76} y={45} width={10} height={10} rx={2} fill="#0284C7" />
+          <text x={90} y={54} fill="#334155">Hombres (50%)</text>
+          <rect x={180} y={45} width={10} height={10} rx={2} fill="#059669" />
+          <text x={194} y={54} fill="#334155">Mujeres (50%)</text>
+          <rect x={282} y={45} width={10} height={10} rx={2} fill="#ECFDF5" stroke="#059669" strokeWidth="0.7" />
+          <text x={296} y={54} fill="#047857" fontWeight="600">25-29: Emancipación</text>
+          <rect x={428} y={45} width={10} height={10} rx={2} fill="#FEF2F2" stroke="#DC2626" strokeWidth="0.7" />
+          <text x={442} y={54} fill="#B91C1C" fontWeight="600">70-85+: Liberadas</text>
         </g>
 
         {/* Highlight bands */}
@@ -301,14 +359,14 @@ export function PiramideChart({
           y={yInf - 6 * rowH}
           width={plotW}
           height={rowH}
-          fill="#e8f8f5"
+          fill="#ECFDF5"
         />
         <rect
           x={marginLeft}
           y={yInf - 18 * rowH}
           width={plotW}
           height={4 * rowH}
-          fill="#fdedec"
+          fill="#FEF2F2"
         />
 
         {/* Grid ticks */}
@@ -321,15 +379,16 @@ export function PiramideChart({
                 y1={marginTop}
                 x2={x}
                 y2={yInf}
-                stroke="#dfe6e9"
+                stroke="#E2E8F0"
                 strokeDasharray="3 3"
               />
               <text
                 x={x}
-                y={yInf + 15}
+                y={yInf + 16}
                 textAnchor="middle"
                 fontSize="10"
-                fill="#555"
+                fill="#64748B"
+                fontFamily='"IBM Plex Mono", monospace'
               >
                 {fmtEur(Math.abs(marca))}
               </text>
@@ -343,7 +402,8 @@ export function PiramideChart({
           y={height - 8}
           textAnchor="middle"
           fontSize="10"
-          fill="#7f8c8d"
+          fill="#64748B"
+          fontFamily='"Plus Jakarta Sans", sans-serif'
         >
           Población por sexo (habitantes)
         </text>
@@ -351,11 +411,11 @@ export function PiramideChart({
         {/* Bars */}
         {cohortes.map((pob, idx) => {
           const yCenter = yInf - (idx + 0.5) * rowH;
-          const barH = rowH * 0.76;
+          const barH = rowH * 0.74;
           const barW = (pob / 2 / escalaMax) * halfW;
           const color =
-            idx === 5 ? '#1e8449' : idx >= 14 ? '#c0392b' : '#2c3e50';
-          const weight = idx === 5 || idx >= 14 ? 'bold' : 'normal';
+            idx === 5 ? '#047857' : idx >= 14 ? '#B91C1C' : '#334155';
+          const weight = idx === 5 || idx >= 14 ? '600' : '400';
           return (
             <g key={etiquetas[idx]}>
               <rect
@@ -363,9 +423,8 @@ export function PiramideChart({
                 y={yCenter - barH / 2}
                 width={barW}
                 height={barH}
-                fill="#2980b9"
-                stroke="#1b4f72"
-                strokeWidth="0.6"
+                rx={1.5}
+                fill="#0284C7"
               >
                 <title>{`${etiquetas[idx]} años (H): ${fmtEur(Math.round(pob / 2))}`}</title>
               </rect>
@@ -374,9 +433,8 @@ export function PiramideChart({
                 y={yCenter - barH / 2}
                 width={barW}
                 height={barH}
-                fill="#16a085"
-                stroke="#0e6251"
-                strokeWidth="0.6"
+                rx={1.5}
+                fill="#059669"
               >
                 <title>{`${etiquetas[idx]} años (M): ${fmtEur(Math.round(pob / 2))}`}</title>
               </rect>
@@ -387,6 +445,7 @@ export function PiramideChart({
                 fontSize="10"
                 fill={color}
                 fontWeight={weight}
+                fontFamily='"IBM Plex Mono", monospace'
               >
                 {etiquetas[idx]}
               </text>
@@ -400,8 +459,8 @@ export function PiramideChart({
           y1={marginTop}
           x2={centerX}
           y2={yInf}
-          stroke="#2c3e50"
-          strokeWidth="1.5"
+          stroke="#0F172A"
+          strokeWidth="1.2"
         />
       </svg>
     </div>

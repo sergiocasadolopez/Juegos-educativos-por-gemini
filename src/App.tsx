@@ -1,4 +1,14 @@
 import { useState } from 'react';
+import {
+  Building2,
+  Fish,
+  GraduationCap,
+  Monitor,
+  Smartphone,
+  SlidersHorizontal,
+} from 'lucide-react';
+import cardFishingImg from './assets/images/card_fishing_sim_1797894363059.jpg';
+import cardRealEstateImg from './assets/images/card_real_estate_sim_1797894363152.jpg';
 import { FishingSimulator } from './components/FishingSimulator';
 import { RealEstateClient } from './components/RealEstateClient';
 import { RealEstateServer } from './components/RealEstateServer';
@@ -21,6 +31,8 @@ function getInitialMode(): SimuladorActivo {
 
 export function App() {
   const [activo, setActivo] = useState<SimuladorActivo>(getInitialMode);
+  const [realEstateImgFailed, setRealEstateImgFailed] = useState(false);
+  const [fishingImgFailed, setFishingImgFailed] = useState(false);
 
   if (activo === 'inmobiliario-servidor') {
     return <RealEstateServer onBack={() => setActivo('menu')} />;
@@ -39,72 +51,147 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-3xl text-center">
-        <h1 className="text-3xl font-bold text-[#2c3e50] mb-2">
-          Juegos Educativos
-        </h1>
-        <p className="text-sm md:text-base text-[#5d6d7e] mb-8">
-          Colección de simuladores económicos y de gestión orientados a entornos
-          educativos.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-          <div className="bg-white border border-[#dfe6e9] rounded shadow-sm p-6 flex flex-col justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-[#2c3e50] mb-2">
-                🏢 Simulador de Mercado Inmobiliario
-              </h2>
-              <p className="text-sm text-[#5d6d7e] leading-relaxed">
-                Simulación por turnos quinquenales (hasta 20 turnos / 100 años
-                desde 2025) con demografía por cohortes, IPC dinámico, eventos
-                macroeconómicos, préstamos bancarios, pirámide demográfica e
-                informe final en TXT.
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <button
-                onClick={() => setActivo('inmobiliario-servidor')}
-                className="w-full bg-[#27ae60] hover:bg-[#219150] text-white font-bold py-2.5 px-4 rounded cursor-pointer text-sm"
-              >
-                🖥️ Modo Servidor (Profesor)
-              </button>
-              <button
-                onClick={() => setActivo('inmobiliario-cliente')}
-                className="w-full bg-[#2980b9] hover:bg-[#1f618d] text-white font-bold py-2.5 px-4 rounded cursor-pointer text-sm"
-              >
-                📱 Modo Cliente (Alumno)
-              </button>
-              <button
-                onClick={() => setActivo('inmobiliario-local')}
-                className="w-full bg-[#ecf0f1] hover:bg-[#dce2e6] text-[#2c3e50] font-semibold py-2 px-4 rounded border border-[#bdc3c7] cursor-pointer text-xs"
-              >
-                Abrir en modo local (1 pantalla)
-              </button>
-            </div>
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+      {/* Top Bar */}
+      <header className="bg-white border-b border-[#E2E8F0] px-4 md:px-8 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <GraduationCap className="w-4.5 h-4.5" />
           </div>
-
-          <div className="bg-white border border-[#dfe6e9] rounded shadow-sm p-6 flex flex-col justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-[#2980b9] mb-2">
-                🎣 Simulador de Pesca Escolar
-              </h2>
-              <p className="text-sm text-[#5d6d7e] leading-relaxed mb-4">
-                Simulación mensual (12 meses) con crecimiento logístico, efecto
-                Allee, captura exponencial de Baranov, tres escenarios de
-                dificultad, precios dinámicos de flota y pescado, línea de
-                crédito, modo rescate y gráfica en tiempo real.
-              </p>
-            </div>
-            <button
-              onClick={() => setActivo('pesca')}
-              className="w-full bg-[#2980b9] hover:bg-[#1f618d] text-white font-bold py-2.5 px-4 rounded cursor-pointer"
-            >
-              Abrir Simulador de Pesca
-            </button>
-          </div>
+          <span className="text-base font-bold text-[#0F172A] tracking-tight whitespace-nowrap">
+            Juegos Educativos
+          </span>
         </div>
-      </div>
+        <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
+          Simuladores económicos · Dinámicas de aula
+        </span>
+      </header>
+
+      {/* Main Launcher */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col justify-center gap-8">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl md:text-4xl font-bold text-[#0F172A] tracking-tight leading-tight">
+            Simuladores para clase
+          </h1>
+          <p className="text-base text-[#475569] mt-2.5 leading-relaxed">
+            Herramientas interactivas de economía y gestión diseñadas para
+            proyector y dispositivos de alumnos.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* Real Estate Card */}
+          <article className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#059669]/15 via-[#E2E8F0]/40 to-[#0284C7]/15">
+              {realEstateImgFailed ? (
+                <div className="w-full h-full flex items-center justify-center text-[#059669]">
+                  <Building2 className="w-12 h-12 opacity-70" />
+                </div>
+              ) : (
+                <img
+                  src={cardRealEstateImg}
+                  alt="Ilustración del Simulador de Mercado Inmobiliario con edificios modernos y gráficas económicas"
+                  referrerPolicy="no-referrer"
+                  onError={() => setRealEstateImgFailed(true)}
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+
+            <div className="p-6 flex-1 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-medium text-[#059669] mb-1.5">
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>20 turnos · 100 años · Red de aula</span>
+                </div>
+                <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
+                  Mercado Inmobiliario
+                </h2>
+                <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                  Demografía por cohortes, IPC dinámico, eventos
+                  macroeconómicos, préstamos bancarios, pirámide de población e
+                  informe final detallado en TXT.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    onClick={() => setActivo('inmobiliario-servidor')}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#059669] hover:bg-[#047857] text-white font-semibold py-2.5 px-4 rounded-xl cursor-pointer text-sm transition-colors whitespace-nowrap"
+                  >
+                    <Monitor className="w-4 h-4 shrink-0" />
+                    Profesor (Servidor)
+                  </button>
+                  <button
+                    onClick={() => setActivo('inmobiliario-cliente')}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold py-2.5 px-4 rounded-xl cursor-pointer text-sm transition-colors whitespace-nowrap"
+                  >
+                    <Smartphone className="w-4 h-4 shrink-0" />
+                    Alumno (Cliente)
+                  </button>
+                </div>
+                <button
+                  onClick={() => setActivo('inmobiliario-local')}
+                  className="min-h-[40px] w-full inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F8FAFC] text-[#334155] font-medium py-2 px-4 rounded-xl border border-[#E2E8F0] cursor-pointer text-xs transition-colors"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  Abrir en modo local (1 sola pantalla)
+                </button>
+              </div>
+            </div>
+          </article>
+
+          {/* Fishing Card */}
+          <article className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#0284C7]/15 via-[#E2E8F0]/40 to-[#059669]/15">
+              {fishingImgFailed ? (
+                <div className="w-full h-full flex items-center justify-center text-[#0284C7]">
+                  <Fish className="w-12 h-12 opacity-70" />
+                </div>
+              ) : (
+                <img
+                  src={cardFishingImg}
+                  alt="Ilustración del Simulador de Pesca Escolar con barcos pesqueros y ecosistema marino sostenible"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFishingImgFailed(true)}
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+
+            <div className="p-6 flex-1 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-medium text-[#0284C7] mb-1.5">
+                  <Fish className="w-3.5 h-3.5" />
+                  <span>12 meses · 3 escenarios · 1 pantalla</span>
+                </div>
+                <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
+                  Ecosistema Pesquero
+                </h2>
+                <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                  Crecimiento logístico, efecto Allee, captura de Baranov,
+                  precios dinámicos de flota y pescado, línea de crédito, modo
+                  rescate y evolución de la población en vivo.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <button
+                  onClick={() => setActivo('pesca')}
+                  className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold py-2.5 px-4 rounded-xl cursor-pointer text-sm transition-colors"
+                >
+                  <Fish className="w-4 h-4 shrink-0" />
+                  Abrir Simulador de Pesca
+                </button>
+                <div className="min-h-[40px] flex items-center justify-center text-xs text-[#64748B]">
+                  Ideal para trabajar sostenibilidad y bienes comunes
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </main>
     </div>
   );
 }

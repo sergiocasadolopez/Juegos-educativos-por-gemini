@@ -1,4 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Lock,
+  Newspaper,
+  RefreshCw,
+  Send,
+} from 'lucide-react';
 import * as config from '../inmobiliario/config';
 import type {
   RoomStateDTO,
@@ -23,9 +34,39 @@ function getInitialRoomCodeFromUrl(): string {
     .slice(0, 6);
 }
 
+async function bindClientSessionCookie(
+  roomCode: string,
+  clientToken: string,
+): Promise<void> {
+  try {
+    await fetch('/api/session/bind-client', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ roomCode, clientToken }),
+    });
+  } catch {
+    // Non-fatal: active WebSocket session still works
+  }
+}
+
+async function clearClientSessionCookie(): Promise<void> {
+  try {
+    await fetch('/api/session/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ role: 'client' }),
+    });
+  } catch {
+    // Ignore transient network errors
+  }
+}
+
 export function RealEstateClient({ onBack }: { onBack: () => void }) {
   const [roomCodeInput, setRoomCodeInput] = useState(getInitialRoomCodeFromUrl);
   const [companyNameInput, setCompanyNameInput] = useState('');
+  const [checkingResume, setCheckingResume] = useState(true);
 
   const [session, setSession] = useState<{
     roomCode: string;
@@ -45,6 +86,7 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   } | null>(null);
 
   const lastTurnSeenRef = useRef<number>(0);
+  const autoResumeTriedRef = useRef(false);
   const sessionRef = useRef(session);
   useEffect(() => {
     sessionRef.current = session;
@@ -53,6 +95,7 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   const handleMessage = useCallback((msg: ServerToClientMessage) => {
     switch (msg.type) {
       case 'client:joined':
+        setCheckingResume(false);
         setSession({
           roomCode: msg.roomCode,
           clientToken: msg.clientToken,
@@ -64,7 +107,18 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
         setMInput(String(msg.draft.m));
         setAInput(String(msg.draft.a));
         lastTurnSeenRef.current = msg.state.market?.turno_actual ?? 0;
-        setAviso(null);
+        if (msg.resumed) {
+          setAviso({
+            tipo: 'info',
+            texto: `Sesión recuperada (${msg.companyName}).`,
+          });
+        } else {
+          setAviso(null);
+        }
+        void bindClientSessionCookie(msg.roomCode, msg.clientToken);
+        break;
+      case 'client:no_session':
+        setCheckingResume(false);
         break;
       case 'room:state':
         setRoomState(msg.state);
@@ -84,23 +138,30 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
         break;
       case 'client:submit_ack':
         setConfirmedMsg(
-          `Decisión guardada: ${msg.draft.b}B / ${msg.draft.m}M / ${msg.draft.a}A` +
+          `Decisión guardada: ${msg.draft.b}B · ${msg.draft.m}M · ${msg.draft.a}A` +
             (msg.estimatedLoan > 0
-              ? ` (préstamo est.: ${fmtEur(msg.estimatedLoan)}€)`
+              ? ` (préstamo est.: ${fmtEur(msg.estimatedLoan)} €)`
               : ''),
         );
         setAviso(null);
         break;
       case 'kicked':
+        void clearClientSessionCookie();
+        setCheckingResume(false);
         setSession(null);
         setRoomState(null);
         setAviso({ tipo: 'error', texto: msg.reason });
         break;
       case 'error':
+        setCheckingResume(false);
         setAviso({ tipo: 'error', texto: msg.message });
         break;
     }
   }, []);
+
+  const sendRef = useRef<
+    ((msg: import('../inmobiliario/protocol').ClientToServerMessage) => boolean) | null
+  >(null);
 
   const handleReconnect = useCallback(() => {
     const s = sessionRef.current;
@@ -114,10 +175,28 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   }, []);
 
   const { connected, send } = useClassroomSocket(handleMessage, handleReconnect);
-  const sendRef = useRef(send);
   useEffect(() => {
     sendRef.current = send;
   }, [send]);
+
+  useEffect(() => {
+    if (connected && !autoResumeTriedRef.current && !session) {
+      autoResumeTriedRef.current = true;
+      send({ type: 'client:auto_resume' });
+    }
+  }, [connected, session, send]);
+
+  // Safety timeout so the join form is never stuck if server is slow
+  useEffect(() => {
+    if (!checkingResume) return;
+    const id = window.setTimeout(() => setCheckingResume(false), 2500);
+    return () => window.clearTimeout(id);
+  }, [checkingResume]);
+
+  const handleLeaveAndBack = async () => {
+    await clearClientSessionCookie();
+    onBack();
+  };
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,70 +245,107 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
     });
   };
 
+  const noticeClass =
+    aviso?.tipo === 'error'
+      ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
+      : aviso?.tipo === 'success'
+        ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
+        : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]';
+
+  // CHECKING SESSION ON TAB REFRESH
+  if (!session && checkingResume && connected) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-sm bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 text-center flex flex-col items-center gap-3">
+          <RefreshCw className="w-6 h-6 text-[#0284C7] animate-spin" />
+          <p className="text-sm font-medium text-[#475569]">
+            Comprobando si tienes una empresa activa...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // JOIN SCREEN
   if (!session || !roomState) {
     return (
-      <div className="min-h-screen bg-[#f4f6f9] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6">
         <form
           onSubmit={handleJoin}
-          className="w-full max-w-md bg-white border border-[#dfe6e9] rounded shadow-sm p-6 md:p-8 flex flex-col gap-4"
+          className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 md:p-8 flex flex-col gap-5"
         >
-          <div className="text-center">
-            <h1 className="text-2xl font-bold text-[#2c3e50] mb-1">
-              📱 Modo Cliente (Alumno)
+          <div className="text-center flex flex-col items-center gap-2">
+            <div className="w-11 h-11 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <h1 className="text-2xl font-bold text-[#0F172A]">
+              Modo Alumno
             </h1>
-            <p className="text-sm text-[#5d6d7e]">
+            <p className="text-sm text-[#64748B]">
               Únete a la sala del profesor y elige el nombre de tu empresa.
             </p>
           </div>
 
           {!connected && (
-            <div className="p-2.5 rounded text-xs bg-[#fcf3cf] text-[#9a7d0a] border border-[#f9e79f] text-center">
+            <div className="p-2.5 rounded-lg text-xs bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] text-center">
               Conectando con el servidor...
             </div>
           )}
 
           {aviso && (
-            <div className="p-3 rounded text-sm bg-[#fadbd8] text-[#c0392b] border border-[#e6b0aa]">
+            <div className={`p-3 rounded-lg text-sm border ${noticeClass}`}>
               {aviso.texto}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#2c3e50] mb-1">
+            <label
+              htmlFor="codigo-sala"
+              className="block text-xs font-semibold text-[#334155] mb-1.5"
+            >
               Código de la sala
             </label>
             <input
+              id="codigo-sala"
               type="text"
+              autoComplete="off"
               value={roomCodeInput}
               onChange={(e) =>
                 setRoomCodeInput(
-                  e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6),
+                  e.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, '')
+                    .slice(0, 6),
                 )
               }
               placeholder="Ej: K7MP"
-              className="w-full border border-[#bdc3c7] rounded px-3 py-2 text-lg font-mono text-center tracking-widest uppercase focus:outline-none focus:border-[#2980b9]"
+              className="w-full min-h-[48px] border border-[#CBD5E1] rounded-xl px-3 py-2.5 text-xl font-mono font-bold text-center tracking-[0.2em] uppercase text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#2c3e50] mb-1">
+            <label
+              htmlFor="nombre-empresa"
+              className="block text-xs font-semibold text-[#334155] mb-1.5"
+            >
               Nombre de tu empresa
             </label>
             <input
+              id="nombre-empresa"
               type="text"
               maxLength={32}
+              autoComplete="organization"
               value={companyNameInput}
               onChange={(e) => setCompanyNameInput(e.target.value)}
               placeholder="Ej: Constructora Norte"
-              className="w-full border border-[#bdc3c7] rounded px-3 py-2 text-base focus:outline-none focus:border-[#2980b9]"
+              className="w-full min-h-[48px] border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-base text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
             />
           </div>
 
           <button
             type="submit"
             disabled={!connected}
-            className="w-full bg-[#2980b9] hover:bg-[#1f618d] disabled:bg-[#95a5a6] text-white font-bold py-2.5 rounded cursor-pointer disabled:cursor-not-allowed"
+            className="w-full min-h-[48px] bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold py-3 rounded-xl cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             Unirse a la simulación
           </button>
@@ -237,9 +353,10 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
           <button
             type="button"
             onClick={onBack}
-            className="w-full bg-[#ecf0f1] hover:bg-[#dce2e6] text-[#2c3e50] font-semibold py-2 rounded border border-[#bdc3c7] text-sm cursor-pointer"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F8FAFC] text-[#334155] font-medium py-2.5 rounded-xl border border-[#E2E8F0] text-sm cursor-pointer transition-colors"
           >
-            ← Volver al Menú Principal
+            <ArrowLeft className="w-4 h-4" />
+            Volver al menú principal
           </button>
         </form>
       </div>
@@ -251,28 +368,38 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   // LOBBY WAITING SCREEN
   if (roomState.phase === 'lobby') {
     return (
-      <div className="min-h-screen bg-[#f4f6f9] flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white border border-[#dfe6e9] rounded shadow-sm p-6 text-center flex flex-col gap-4">
-          <div className="text-xs font-bold uppercase text-[#5d6d7e]">
-            Sala <span className="font-mono text-[#2980b9]">{session.roomCode}</span>
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 md:p-8 text-center flex flex-col gap-4">
+          <div className="text-xs font-medium text-[#64748B]">
+            Sala <span className="font-mono font-semibold text-[#0284C7]">{session.roomCode}</span>
+            {' · '}
+            {roomState.companies.length}{' '}
+            {roomState.companies.length === 1 ? 'empresa' : 'empresas'}
           </div>
-          <h1
-            className="text-2xl font-bold"
-            style={{ color: myCompany?.color ?? '#2c3e50' }}
-          >
-            🏢 {session.companyName}
-          </h1>
-          <div className="bg-[#d4efdf] border border-[#a9dfbf] text-[#1e8449] rounded p-3 text-sm font-medium">
-            ✓ Conectado. Esperando a que el profesor inicie la simulación...
+          <div className="flex items-center justify-center gap-2.5">
+            <span
+              className="w-3.5 h-3.5 rounded-full shrink-0"
+              style={{ backgroundColor: myCompany?.color ?? '#0284C7' }}
+            />
+            <h1 className="text-2xl font-bold text-[#0F172A]">
+              {session.companyName}
+            </h1>
           </div>
-          <div className="text-xs text-[#5d6d7e]">
-            Empresas en la sala: {roomState.companies.length}
+          <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] rounded-xl p-3.5 text-sm font-medium flex items-center justify-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Esperando a que el profesor inicie la partida...</span>
           </div>
+          {aviso && (
+            <div className={`px-3 py-2 rounded-lg text-xs border ${noticeClass}`}>
+              {aviso.texto}
+            </div>
+          )}
           <button
-            onClick={onBack}
-            className="bg-[#ecf0f1] hover:bg-[#dce2e6] text-[#2c3e50] text-xs font-semibold px-4 py-2 rounded border border-[#bdc3c7] cursor-pointer"
+            onClick={handleLeaveAndBack}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F8FAFC] text-[#475569] text-sm font-medium px-4 py-2 rounded-xl border border-[#E2E8F0] cursor-pointer transition-colors"
           >
-            ← Salir de la sala
+            <ArrowLeft className="w-4 h-4" />
+            Salir de la sala
           </button>
         </div>
       </div>
@@ -284,65 +411,74 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
     const pos =
       roomState.ranking.findIndex((c) => c.id === session.companyId) + 1;
     return (
-      <div className="min-h-screen bg-[#f4f6f9] p-4 md:p-6 flex flex-col items-center">
+      <div className="min-h-screen bg-[#F8FAFC] p-4 sm:p-6 flex flex-col items-center">
         <div className="w-full max-w-2xl flex flex-col gap-4">
-          <div className="bg-[#d4efdf] border-2 border-[#a9dfbf] text-[#1e8449] font-bold text-center py-2.5 px-4 rounded">
-            🏁 SIMULACIÓN FINALIZADA
+          <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] font-semibold text-sm text-center py-3 px-4 rounded-xl">
+            Simulación finalizada · Clasificación
           </div>
 
           {myCompany && (
-            <div className="bg-white border border-[#bdc3c7] rounded p-5 text-center shadow-sm">
-              <div className="text-xs uppercase text-[#5d6d7e] font-bold">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 text-center shadow-sm">
+              <div className="text-xs uppercase tracking-wider text-[#64748B] font-semibold">
                 Tu resultado final
               </div>
-              <div
-                className="text-2xl font-bold mt-1"
-                style={{ color: myCompany.color }}
-              >
+              <div className="text-2xl font-bold text-[#0F172A] mt-1">
                 #{pos} {myCompany.nombre}
               </div>
-              <div className="text-xl font-bold text-[#2c3e50] mt-2">
+              <div
+                className={`text-3xl font-mono font-bold mt-2 tabular-nums ${
+                  myCompany.dinero < 0 ? 'text-[#DC2626]' : 'text-[#059669]'
+                }`}
+              >
                 {fmtEur(myCompany.dinero)} €
               </div>
-              <div className="text-xs text-[#5d6d7e] mt-1">
-                Construidas: {myCompany.total_construidas} | Vendidas:{' '}
-                {myCompany.total_vendidas} | Rent. media:{' '}
+              <div className="text-xs font-mono text-[#64748B] mt-2">
+                Construidas {myCompany.total_construidas} · Vendidas{' '}
+                {myCompany.total_vendidas} · Rent. media{' '}
                 {myCompany.rentabilidad_media.toFixed(1)}%
               </div>
             </div>
           )}
 
-          <div className="bg-white border border-[#bdc3c7] rounded p-4 shadow-sm overflow-x-auto">
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#dfe6e9] text-[#2c3e50]">
-                  <th className="py-2 px-2">Pos</th>
-                  <th className="py-2 px-2 text-left">Empresa</th>
-                  <th className="py-2 px-2 text-right">Capital Final</th>
-                  <th className="py-2 px-2 text-center">Estado</th>
+                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] text-xs uppercase tracking-wider">
+                  <th className="py-2.5 px-3 text-center">Pos</th>
+                  <th className="py-2.5 px-3 text-left">Empresa</th>
+                  <th className="py-2.5 px-3 text-right">Capital final</th>
+                  <th className="py-2.5 px-3 text-center">Estado</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {roomState.ranking.map((emp, i) => (
                   <tr
                     key={emp.id}
-                    className={`border-b border-[#f0f3f5] ${
-                      emp.id === session.companyId ? 'bg-[#eaf2f8] font-bold' : ''
-                    }`}
+                    className={
+                      emp.id === session.companyId ? 'bg-[#F0F9FF] font-semibold' : ''
+                    }
                   >
-                    <td className="py-2 px-2 text-center">{i + 1}</td>
-                    <td className="py-2 px-2" style={{ color: emp.color }}>
-                      {emp.nombre}
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums text-[#64748B]">
+                      {i + 1}
                     </td>
-                    <td className="py-2 px-2 text-right">
+                    <td className="py-2.5 px-3 text-[#0F172A]">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: emp.color }}
+                        />
+                        <span>{emp.nombre}</span>
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F172A]">
                       {fmtEur(emp.dinero)} €
                     </td>
                     <td
-                      className={`py-2 px-2 text-center text-xs font-bold ${
-                        emp.quebrada ? 'text-[#c0392b]' : 'text-[#27ae60]'
+                      className={`py-2.5 px-3 text-center text-xs font-semibold ${
+                        emp.quebrada ? 'text-[#DC2626]' : 'text-[#059669]'
                       }`}
                     >
-                      {emp.quebrada ? 'QUEBRADA' : 'ACTIVA'}
+                      {emp.quebrada ? 'Quebrada' : 'Activa'}
                     </td>
                   </tr>
                 ))}
@@ -351,22 +487,28 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
           </div>
 
           <button
-            onClick={onBack}
-            className="self-center bg-[#2980b9] hover:bg-[#1f618d] text-white font-bold px-5 py-2.5 rounded text-sm cursor-pointer"
+            onClick={handleLeaveAndBack}
+            className="self-center min-h-[44px] inline-flex items-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold px-6 py-2.5 rounded-xl text-sm cursor-pointer transition-colors"
           >
-            ← Volver al Menú Principal
+            <ArrowLeft className="w-4 h-4" />
+            Volver al menú principal
           </button>
         </div>
       </div>
     );
   }
 
-  // PLAYING / RESOLVING VIEW
+  // PLAYING / RESOLVING VIEW (Minimal 4º ESO student layout — zero extra clutter)
   const market = roomState.market!;
   const locked =
     roomState.timer.locked ||
     roomState.phase === 'resolving' ||
     Boolean(myCompany?.quebrada);
+  const isUrgent10s =
+    roomState.phase === 'playing' &&
+    !locked &&
+    !roomState.timer.paused &&
+    roomState.timer.remainingSec <= 10;
   const ratioTimer =
     roomState.timer.remainingSec / Math.max(1, roomState.timer.durationSec);
 
@@ -387,86 +529,123 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   const estimatedLoan = Math.max(0, estimatedCost - available);
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] p-3 md:p-4 flex flex-col items-center">
-      <div className="w-full max-w-2xl flex flex-col gap-3">
+    <div className="min-h-screen bg-[#F8FAFC] p-3.5 sm:p-5 flex flex-col items-center">
+      <div className="w-full max-w-2xl flex flex-col gap-3.5">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-xs text-[#5d6d7e] font-semibold">
+        <header className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs text-[#64748B] font-medium whitespace-nowrap truncate">
               Sala <span className="font-mono">{session.roomCode}</span> · Año{' '}
-              {market.ano_actual} (Turno {market.turno_actual + 1}/
-              {market.max_turnos})
+              {market.ano_actual} · Turno {market.turno_actual + 1}/
+              {market.max_turnos}
             </div>
-            <h1
-              className="text-lg font-bold"
-              style={{ color: myCompany?.color ?? '#2c3e50' }}
-            >
-              🏢 {session.companyName}
-            </h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: myCompany?.color ?? '#0284C7' }}
+              />
+              <h1 className="text-lg font-bold text-[#0F172A] truncate">
+                {session.companyName}
+              </h1>
+            </div>
           </div>
-          <div className="text-right">
+
+          <div className="text-right shrink-0">
             <div
-              className={`text-2xl font-mono font-bold ${
-                roomState.timer.remainingSec <= 30 || roomState.timer.locked
-                  ? 'text-[#c0392b]'
-                  : 'text-[#27ae60]'
+              className={`inline-flex items-center gap-1.5 text-2xl font-mono font-bold tabular-nums ${
+                isUrgent10s || roomState.timer.locked
+                  ? 'text-[#DC2626]'
+                  : roomState.timer.remainingSec <= 30
+                    ? 'text-[#D97706]'
+                    : 'text-[#0F172A]'
               }`}
             >
-              ⏱ {formatClock(roomState.timer.remainingSec)}
+              <Clock className="w-4 h-4" />
+              {formatClock(roomState.timer.remainingSec)}
             </div>
-            <div className="w-28 h-2 bg-[#dfe6e9] rounded overflow-hidden">
+            <div className="w-28 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden ml-auto mt-1">
               <div
-                className={`h-full transition-all ${
-                  ratioTimer > 0.25 && !roomState.timer.locked
-                    ? 'bg-[#27ae60]'
-                    : 'bg-[#e74c3c]'
+                className={`h-full transition-all duration-300 ${
+                  roomState.timer.locked || isUrgent10s
+                    ? 'bg-[#DC2626]'
+                    : ratioTimer <= 0.25
+                      ? 'bg-[#D97706]'
+                      : 'bg-[#059669]'
                 }`}
                 style={{ width: `${Math.max(0, Math.min(100, ratioTimer * 100))}%` }}
               />
             </div>
           </div>
+        </header>
+
+        {/* Shared Class News + Essential Market Summary */}
+        <div className="bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-2 text-center">
+          <Newspaper className="w-4 h-4 shrink-0 text-[#D97706]" />
+          <span>{market.evento_anunciado[0].toUpperCase()}</span>
         </div>
 
-        {/* Shared Class Market Summary */}
-        <div className="bg-[#fcf3cf] border border-[#f39c12]/50 text-[#d35400] font-bold text-xs md:text-sm px-3 py-2 rounded text-center">
-          📰 {market.evento_anunciado[0].toUpperCase()}
-        </div>
-
-        <div className="bg-[#ecf0f1] border border-[#bdc3c7] rounded px-3 py-2.5 font-mono text-xs text-[#2c3e50]">
-          <div>
-            Población: {fmtEur(market.poblacion)} | Poder Adq:{' '}
-            {market.poder_adquisitivo.toFixed(2)} | IPC:{' '}
-            {market.ipc_actual.toFixed(1)}
+        <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 text-xs text-[#334155] shadow-sm flex flex-col gap-1 font-mono tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Pob: <strong>{fmtEur(market.poblacion)}</strong> · PA:{' '}
+              <strong>{market.poder_adquisitivo.toFixed(2)}</strong> · IPC:{' '}
+              <strong>{market.ipc_actual.toFixed(1)}</strong>
+            </span>
+            <span className="font-bold text-[#059669]">
+              Demanda neta: {fmtEur(market.demanda_neta)}
+            </span>
           </div>
-          <div className="font-bold text-[#1f618d] my-0.5">
-            DEMANDA NETA: {fmtEur(market.demanda_neta)} casas
-          </div>
-          <div>
-            Costes/unidad: B {fmtEur(market.costes_actuales.Baja)}€ | M{' '}
-            {fmtEur(market.costes_actuales.Media)}€ | A{' '}
-            {fmtEur(market.costes_actuales.Alta)}€
+          <div className="text-[#475569]">
+            Costes/u: B {fmtEur(market.costes_actuales.Baja)} € · M{' '}
+            {fmtEur(market.costes_actuales.Media)} € · A{' '}
+            {fmtEur(market.costes_actuales.Alta)} €
           </div>
         </div>
 
-        {/* Lock / Error / Status banners */}
-        {roomState.timer.locked && (
-          <div className="bg-[#fadbd8] border-2 border-[#e74c3c] text-[#c0392b] font-bold text-sm px-4 py-2 rounded text-center">
-            🔒 Tiempo reglamentario agotado — introducción bloqueada.
-            {roomState.phase === 'resolving'
-              ? ' Resolviendo turno...'
-              : ' Esperando al profesor...'}
+        {/* Final 10s visual warning */}
+        {isUrgent10s && (
+          <div className="urgent-pulse bg-[#FEF2F2] border border-[#FCA5A5] text-[#B91C1C] font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl flex items-center justify-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Quedan {roomState.timer.remainingSec} s para enviar.</span>
+          </div>
+        )}
+
+        {/* Lock / Resolving Banner */}
+        {(roomState.timer.locked || roomState.phase === 'resolving') && (
+          <div
+            className={`border font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 text-center ${
+              roomState.resolvingReason === 'all_submitted'
+                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]'
+                : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+            }`}
+          >
+            {roomState.resolvingReason === 'all_submitted' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <Lock className="w-4 h-4 shrink-0" />
+            )}
+            <span>
+              {roomState.resolvingReason === 'all_submitted'
+                ? 'Todos los equipos han confirmado — resolviendo turno...'
+                : roomState.resolvingReason === 'manual'
+                  ? 'Resolviendo turno...'
+                  : roomState.phase === 'resolving'
+                    ? 'Tiempo agotado — resolviendo turno...'
+                    : 'Tiempo agotado — esperando al profesor...'}
+            </span>
           </div>
         )}
 
         {aviso && (
-          <div className="bg-[#fadbd8] border border-[#e6b0aa] text-[#c0392b] text-sm px-3 py-2 rounded">
+          <div className={`text-sm px-3.5 py-2.5 rounded-xl border ${noticeClass}`}>
             {aviso.texto}
           </div>
         )}
 
         {confirmedMsg && !roomState.timer.locked && (
-          <div className="bg-[#d4efdf] border border-[#a9dfbf] text-[#1e8449] text-sm font-medium px-3 py-2 rounded">
-            ✓ {confirmedMsg}
+          <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-sm font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{confirmedMsg}</span>
           </div>
         )}
 
@@ -474,27 +653,31 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
         {myCompany && (
           <form
             onSubmit={handleSubmit}
-            className="bg-white border border-[#bdc3c7] rounded p-4 shadow-sm flex flex-col gap-3"
+            className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm flex flex-col gap-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ecf0f1] pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
               <div>
-                <div className="text-xs text-[#5d6d7e]">Capital disponible</div>
+                <div className="text-xs font-medium text-[#64748B]">
+                  Capital disponible
+                </div>
                 <div
-                  className={`text-xl font-bold ${
-                    myCompany.dinero < 0 ? 'text-[#c0392b]' : 'text-[#27ae60]'
+                  className={`text-2xl font-mono font-bold tabular-nums ${
+                    myCompany.dinero < 0 ? 'text-[#DC2626]' : 'text-[#059669]'
                   }`}
                 >
                   {fmtEur(myCompany.dinero)} €
                 </div>
               </div>
-              <div className="text-right text-xs text-[#2c3e50]">
-                <div>
-                  <strong>Stock actual:</strong> {myCompany.stock_b}B |{' '}
-                  {myCompany.stock_m}M | {myCompany.stock_a}A
+              <div className="text-right text-xs text-[#334155]">
+                <div className="font-mono tabular-nums">
+                  <span className="font-sans text-[#64748B]">Stock: </span>
+                  {myCompany.stock_b}B · {myCompany.stock_m}M ·{' '}
+                  {myCompany.stock_a}A
                 </div>
                 {myCompany.turnos_negativo > 0 && !myCompany.quebrada && (
-                  <div className="text-[#c0392b] font-bold">
-                    ⚠️ Capital negativo ({myCompany.turnos_negativo}/
+                  <div className="text-[#DC2626] font-semibold mt-0.5 inline-flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Negativo ({myCompany.turnos_negativo}/
                     {config.TURNOS_NEGATIVO_QUIEBRA})
                   </div>
                 )}
@@ -502,59 +685,77 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
             </div>
 
             {myCompany.quebrada ? (
-              <div className="bg-[#fadbd8] border border-[#e6b0aa] text-[#c0392b] rounded p-4 text-center font-bold text-sm">
-                💥 Tu empresa ha quebrado y ya no puede construir más viviendas.
+              <div className="bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] rounded-xl p-4 text-center font-semibold text-sm">
+                Tu empresa ha quebrado y ya no puede construir más viviendas.
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#2c3e50] mb-1 text-center">
+                    <label
+                      htmlFor="input-baja"
+                      className="block text-xs font-semibold text-[#334155] mb-1.5 text-center"
+                    >
                       Baja
                     </label>
                     <input
+                      id="input-baja"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       disabled={locked}
                       value={bInput}
                       onChange={(e) => setBInput(e.target.value)}
-                      className="w-full border border-[#bdc3c7] rounded px-2 py-2 text-center text-base font-bold disabled:bg-[#ecf0f1]"
+                      className="w-full min-h-[48px] border border-[#CBD5E1] rounded-xl px-2 py-2 text-center text-lg font-mono font-bold text-[#0F172A] tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#2c3e50] mb-1 text-center">
+                    <label
+                      htmlFor="input-media"
+                      className="block text-xs font-semibold text-[#334155] mb-1.5 text-center"
+                    >
                       Media
                     </label>
                     <input
+                      id="input-media"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       disabled={locked}
                       value={mInput}
                       onChange={(e) => setMInput(e.target.value)}
-                      className="w-full border border-[#bdc3c7] rounded px-2 py-2 text-center text-base font-bold disabled:bg-[#ecf0f1]"
+                      className="w-full min-h-[48px] border border-[#CBD5E1] rounded-xl px-2 py-2 text-center text-lg font-mono font-bold text-[#0F172A] tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#2c3e50] mb-1 text-center">
+                    <label
+                      htmlFor="input-alta"
+                      className="block text-xs font-semibold text-[#334155] mb-1.5 text-center"
+                    >
                       Alta
                     </label>
                     <input
+                      id="input-alta"
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       disabled={locked}
                       value={aInput}
                       onChange={(e) => setAInput(e.target.value)}
-                      className="w-full border border-[#bdc3c7] rounded px-2 py-2 text-center text-base font-bold disabled:bg-[#ecf0f1]"
+                      className="w-full min-h-[48px] border border-[#CBD5E1] rounded-xl px-2 py-2 text-center text-lg font-mono font-bold text-[#0F172A] tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
                     />
                   </div>
                 </div>
 
-                <div className="text-xs text-[#5d6d7e] text-center">
-                  Coste estimado: <strong>{fmtEur(estimatedCost)} €</strong>
+                <div className="text-xs font-mono text-[#475569] text-center tabular-nums">
+                  Coste estimado:{' '}
+                  <strong className="text-[#0F172A]">
+                    {fmtEur(estimatedCost)} €
+                  </strong>
                   {estimatedLoan > 0 && (
-                    <span className="text-[#2980b9] font-semibold">
+                    <span className="text-[#0284C7] font-semibold">
                       {' '}
-                      (préstamo est.: {fmtEur(estimatedLoan)} €)
+                      · Préstamo est.: {fmtEur(estimatedLoan)} €
                     </span>
                   )}
                 </div>
@@ -562,8 +763,9 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
                 <button
                   type="submit"
                   disabled={locked}
-                  className="w-full bg-[#27ae60] hover:bg-[#219150] disabled:bg-[#95a5a6] text-white font-bold py-2.5 rounded text-sm cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[#059669] hover:bg-[#047857] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
+                  <Send className="w-4 h-4" />
                   {myCompany.submitted
                     ? 'Actualizar decisión del turno'
                     : 'Confirmar decisión del turno'}
@@ -573,44 +775,51 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
           </form>
         )}
 
-        {/* Last Turn Summary */}
+        {/* Last Turn Summary + Single 1-Line Feedback */}
         {roomState.lastTurn && (
-          <div className="bg-white border border-[#dfe6e9] rounded p-3 text-xs text-[#2c3e50]">
-            <div className="font-bold mb-1">
-              Último turno resuelto (Año {roomState.lastTurn.anio}):
+          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-sm text-xs text-[#334155] flex flex-col gap-1.5">
+            <div className="font-semibold text-[#0F172A]">
+              Último turno resuelto (Año {roomState.lastTurn.anio})
             </div>
-            <div>
-              Precios de venta: B {fmtEur(roomState.lastTurn.precio_venta_b)}€ |
-              M {fmtEur(roomState.lastTurn.precio_venta_m)}€ | A{' '}
-              {fmtEur(roomState.lastTurn.precio_venta_a)}€
+            <div className="font-mono tabular-nums text-[#475569]">
+              Precios: B {fmtEur(roomState.lastTurn.precio_venta_b)} € · M{' '}
+              {fmtEur(roomState.lastTurn.precio_venta_m)} € · A{' '}
+              {fmtEur(roomState.lastTurn.precio_venta_a)} €
             </div>
-            <div>
-              Mercado: Demanda {fmtEur(roomState.lastTurn.demanda_neta)} |
-              Oferta {fmtEur(roomState.lastTurn.oferta_total)} | Ventas{' '}
+            <div className="font-mono tabular-nums text-[#475569]">
+              Mercado: Demanda {fmtEur(roomState.lastTurn.demanda_neta)} · Oferta{' '}
+              {fmtEur(roomState.lastTurn.oferta_total)} · Ventas{' '}
               {fmtEur(roomState.lastTurn.ventas_total)}
             </div>
             {myCompany?.last_turn && (
-              <div className="mt-1 pt-1 border-t border-[#ecf0f1] font-semibold">
-                Tu empresa: Vendidas{' '}
-                {myCompany.last_turn.vendidas_b +
-                  myCompany.last_turn.vendidas_m +
-                  myCompany.last_turn.vendidas_a}{' '}
-                ({myCompany.last_turn.vendidas_b}B/
-                {myCompany.last_turn.vendidas_m}M/
-                {myCompany.last_turn.vendidas_a}A) | Beneficio:{' '}
-                <span
-                  className={
-                    myCompany.last_turn.beneficio_neto >= 0
-                      ? 'text-[#1e8449]'
-                      : 'text-[#c0392b]'
-                  }
-                >
-                  {fmtEur(myCompany.last_turn.beneficio_neto)} €
-                </span>{' '}
-                ({myCompany.last_turn.rentabilidad_pct.toFixed(1)}%)
-              </div>
+              <>
+                <div className="pt-2 mt-1 border-t border-[#E2E8F0] font-semibold text-[#0F172A] font-mono tabular-nums">
+                  Vendidas:{' '}
+                  {myCompany.last_turn.vendidas_b +
+                    myCompany.last_turn.vendidas_m +
+                    myCompany.last_turn.vendidas_a}{' '}
+                  ({myCompany.last_turn.vendidas_b}B/
+                  {myCompany.last_turn.vendidas_m}M/
+                  {myCompany.last_turn.vendidas_a}A) · Beneficio:{' '}
+                  <span
+                    className={
+                      myCompany.last_turn.beneficio_neto >= 0
+                        ? 'text-[#059669]'
+                        : 'text-[#DC2626]'
+                    }
+                  >
+                    {fmtEur(myCompany.last_turn.beneficio_neto)} €
+                  </span>{' '}
+                  ({myCompany.last_turn.rentabilidad_pct.toFixed(1)}%)
+                </div>
+                {myCompany.last_turn.feedback_line && (
+                  <p className="text-xs font-medium text-[#0284C7] pt-0.5">
+                    {myCompany.last_turn.feedback_line}
+                  </p>
+                )}
+              </>
             )}
-          </div>
+          </section>
         )}
       </div>
     </div>

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Anchor,
+  ArrowLeft,
+  Fish,
+  RefreshCw,
+} from 'lucide-react';
+import {
   CartesianGrid,
   Legend,
   Line,
@@ -31,6 +37,22 @@ function fmtEur(val: number): string {
 function fmtInt(val: number): string {
   return Math.trunc(val).toLocaleString('en-US');
 }
+
+const TOOLTIP_STYLE = {
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E8F0',
+  borderRadius: '8px',
+  boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+  fontSize: '12px',
+  fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+  color: '#0F172A',
+};
+
+const TICK_STYLE = {
+  fontSize: 11,
+  fill: '#64748B',
+  fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+};
 
 export function FishingSimulator({ onBack }: { onBack: () => void }) {
   const [nombresInput, setNombresInput] = useState(
@@ -152,36 +174,52 @@ export function FishingSimulator({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const noticeClass =
+    aviso?.tipo === 'error'
+      ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
+      : aviso?.tipo === 'success'
+        ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
+        : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]';
+
   if (!simulador) {
     return (
-      <div className="min-h-screen bg-[#f4f6f9] flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-xl bg-white border border-[#dfe6e9] rounded shadow-sm p-8 text-center">
-          <h1 className="text-2xl font-bold text-[#2980b9] mb-4">
-            SIMULADOR DE ECOSISTEMA PESQUERO
-          </h1>
-          <p className="text-sm text-[#2c3e50] mb-4">
-            Introduce los nombres de las empresas separados por comas:
-            <br />
-            <span className="text-[#7f8c8d]">
-              (Ejemplo: Equipo 1, Equipo 2, Equipo 3, Equipo 4)
-            </span>
-          </p>
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-xl bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 flex flex-col gap-5">
+          <div className="text-center flex flex-col items-center gap-2">
+            <div className="w-11 h-11 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+              <Fish className="w-5 h-5" />
+            </div>
+            <h1 className="text-2xl font-bold text-[#0F172A]">
+              Simulador de Ecosistema Pesquero
+            </h1>
+            <p className="text-sm text-[#64748B]">
+              Introduce los nombres de las empresas separados por comas:
+              <br />
+              <span className="text-[#94A3B8]">
+                (Ejemplo: Equipo 1, Equipo 2, Equipo 3, Equipo 4)
+              </span>
+            </p>
+          </div>
 
           <input
             type="text"
             value={nombresInput}
             onChange={(e) => setNombresInput(e.target.value)}
-            className="w-full border border-[#bdc3c7] rounded px-3 py-2 text-base mb-5 focus:outline-none focus:border-[#2980b9]"
+            className="w-full border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 text-base text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
           />
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-6">
-            <label className="text-sm font-bold text-[#2c3e50]">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 py-3">
+            <label
+              htmlFor="escenario-pesca"
+              className="text-sm font-semibold text-[#334155]"
+            >
               Escenario biológico y económico:
             </label>
             <select
+              id="escenario-pesca"
               value={perfil}
               onChange={(e) => setPerfil(e.target.value)}
-              className="border border-[#bdc3c7] rounded px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#2980b9]"
+              className="border border-[#CBD5E1] rounded-lg px-3 py-2 text-sm bg-white text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
             >
               {Object.keys(config.PERFILES_DIFICULTAD).map((p) => (
                 <option key={p} value={p}>
@@ -192,7 +230,7 @@ export function FishingSimulator({ onBack }: { onBack: () => void }) {
           </div>
 
           {aviso && (
-            <div className="mb-4 p-3 rounded text-sm bg-[#fadbd8] text-[#c0392b] border border-[#e6b0aa]">
+            <div className={`p-3 rounded-lg text-sm border ${noticeClass}`}>
               {aviso.texto}
             </div>
           )}
@@ -200,15 +238,17 @@ export function FishingSimulator({ onBack }: { onBack: () => void }) {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={iniciarJuego}
-              className="bg-[#27ae60] hover:bg-[#219150] text-white font-bold px-6 py-2.5 rounded cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold px-6 py-2.5 rounded-xl cursor-pointer transition-colors text-sm"
             >
+              <Anchor className="w-4 h-4" />
               Zarpar (Comenzar)
             </button>
             <button
               onClick={onBack}
-              className="bg-[#ecf0f1] hover:bg-[#dce2e6] text-[#2c3e50] font-semibold px-5 py-2.5 rounded border border-[#bdc3c7] cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 bg-white hover:bg-[#F8FAFC] text-[#334155] font-medium px-5 py-2.5 rounded-xl border border-[#E2E8F0] cursor-pointer transition-colors text-sm"
             >
-              ← Volver al Menú
+              <ArrowLeft className="w-4 h-4" />
+              Volver al menú
             </button>
           </div>
         </div>
@@ -237,220 +277,340 @@ export function FishingSimulator({ onBack }: { onBack: () => void }) {
         : 'DÉBIL (en riesgo)';
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] p-3 md:p-4 flex flex-col gap-3">
-      {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-bold text-[#2c3e50]">
-          {config.TITULO_APP}
-        </h1>
-        <div className="flex gap-2">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+      {/* Header */}
+      <header className="bg-white border-b border-[#E2E8F0] px-4 md:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <h1 className="text-base md:text-lg font-bold text-[#0F172A] truncate">
+            {config.TITULO_APP}
+          </h1>
+          <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
+            · {simulador.perfil_nombre}
+            {!juegoTerminado &&
+              ` · ${mesActual} (${simulador.mes_idx + 1}/${simulador.meses.length})`}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => {
               setSimulador(null);
               setAviso(null);
             }}
-            className="bg-[#27ae60] hover:bg-[#219150] text-white text-xs font-bold px-3 py-1.5 rounded cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
-            🔄 Nueva Partida
+            <RefreshCw className="w-3.5 h-3.5" />
+            Nueva partida
           </button>
           <button
             onClick={onBack}
-            className="bg-[#34495e] hover:bg-[#2c3e50] text-white text-xs font-bold px-3 py-1.5 rounded cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
-            ← Menú Principal
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Menú principal
           </button>
         </div>
-      </div>
+      </header>
 
-      {aviso && (
-        <div
-          className={`px-4 py-2.5 rounded border text-sm font-medium ${
-            aviso.tipo === 'error'
-              ? 'bg-[#fadbd8] text-[#c0392b] border-[#e6b0aa]'
-              : aviso.tipo === 'success'
-                ? 'bg-[#d4efdf] text-[#1e8449] border-[#a9dfbf]'
-                : 'bg-[#fcf3cf] text-[#9a7d0a] border-[#f9e79f]'
-          }`}
-        >
-          {aviso.texto}
-        </div>
-      )}
-
-      {/* Top Panel: Market Info + Ecosystem Chart */}
-      <div className="bg-[#ecf0f1] border-2 border-[#d5dbdb] rounded p-3 flex flex-col lg:flex-row gap-4 items-stretch">
-        <div className="lg:w-[40%] flex items-center">
-          <pre className="font-mono text-xs md:text-sm font-bold text-[#2c3e50] whitespace-pre-wrap leading-relaxed">
-            {juegoTerminado
-              ? `TEMPORADA FINALIZADA (12 MESES)\n------------------------------------\nEscenario:         ${simulador.perfil_nombre}\nPoblación final:   ${fmtInt(pobFinal)} peces\nEstado ecosistema: ${estadoEco}`
-              : `MES ACTUAL: ${mesActual.toUpperCase()} (${simulador.mes_idx + 1}/${simulador.meses.length})\n---------------------------------------\nAlquiler Barco:   ${fmtEur(precioBarco)} €\nPescado (est.):   ${fmtEur(precioPescadoEst)} €/ud (dem. x${demandaIdx.toFixed(1)})\nCoste Fijo:       ${config.COSTE_FIJO_OPERATIVO} € (amarre: ${config.COSTE_FIJO_AMARRE} €)\nLínea Crédito:    ${config.LIMITE_CREDITO.toLocaleString('en-US')} € (${(config.TASA_INTERES_CREDITO * 100).toFixed(0)}% int.)\n\n* El precio final del pescado varía\n  según la captura total de este mes.`}
-          </pre>
-        </div>
-
-        <div className="lg:w-[60%] bg-white border border-[#dfe6e9] rounded p-2 h-64 relative">
-          <div className="text-center text-xs font-bold text-[#2c3e50] mb-1">
-            {juegoTerminado
-              ? 'Histórico Final: Población de Peces'
-              : 'Población Confirmada (hasta el turno anterior)'}
+      <main className="w-full max-w-[1440px] mx-auto p-4 md:p-5 flex flex-col gap-4 flex-1">
+        {aviso && (
+          <div className={`px-4 py-2.5 rounded-xl border text-sm font-medium ${noticeClass}`}>
+            {aviso.texto}
           </div>
-          {chartData.length > 0 ? (
-            <div className="w-full h-[calc(100%-22px)]">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 8, right: 16, left: 10, bottom: 10 }}>
-                  <CartesianGrid stroke="#e5e7eb" />
-                  <XAxis dataKey="mes" tick={{ fontSize: 10 }} />
-                  <YAxis
-                    domain={[0, Math.round(simulador.capacidad_carga * 1.1)]}
-                    tickFormatter={(v) => formatearK(Number(v))}
-                    tick={{ fontSize: 10 }}
-                    width={46}
-                  />
-                  <Tooltip
-                    formatter={(val) => [`${fmtInt(Number(val))} peces`, 'Población']}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 10 }} />
-                  <ReferenceLine
-                    y={simulador.capacidad_carga}
-                    stroke="#2ecc71"
-                    strokeDasharray="5 5"
-                    label={{
-                      value: `Cap. (${formatearK(simulador.capacidad_carga)})`,
-                      position: 'insideTopRight',
-                      fill: '#27ae60',
-                      fontSize: 10,
-                    }}
-                  />
-                  <ReferenceLine
-                    y={simulador.umbral_sostenible}
-                    stroke="#f39c12"
-                    strokeDasharray="2 4"
-                    label={{
-                      value: `Sost. (${formatearK(simulador.umbral_sostenible)})`,
-                      position: 'insideTopRight',
-                      fill: '#d68910',
-                      fontSize: 10,
-                    }}
-                  />
-                  <ReferenceLine
-                    y={simulador.umbral_peligro}
-                    stroke="#e74c3c"
-                    strokeDasharray="5 5"
-                    label={{
-                      value: `Peligro (${formatearK(simulador.umbral_peligro)})`,
-                      position: 'insideBottomRight',
-                      fill: '#c0392b',
-                      fontSize: 10,
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="poblacion"
-                    name="Población"
-                    stroke="#3498db"
-                    strokeWidth={2.5}
-                    dot={{ r: 3.5, fill: '#3498db' }}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="w-full h-[calc(100%-22px)] flex items-center justify-center text-center text-sm text-[#7f8c8d]">
-              Sin datos confirmados aún
-              <br />
-              (Se revelarán al cerrar el primer mes)
-            </div>
-          )}
-        </div>
-      </div>
+        )}
 
-      {/* Central Panel: Fleet Decisions */}
-      <fieldset className="bg-white border border-[#bdc3c7] rounded p-3">
-        <legend className="px-2 text-sm font-bold text-[#2c3e50]">
-          Flota Pesquera — Escenario: {simulador.perfil_nombre} (+
-          {(simulador.recargo_barco_extra * 100).toFixed(0)}% coste extra por barco &gt;{' '}
-          {config.BARCOS_REF_POR_EQUIPO})
-        </legend>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[#dfe6e9] text-[#2c3e50]">
-                <th className="py-2 px-3 text-center">Empresa</th>
-                <th className="py-2 px-3 text-center">Capital</th>
-                <th className="py-2 px-3 text-center">Capacidad Flota</th>
-                <th className="py-2 px-3 text-center">¿Cuántos alquilas?</th>
-              </tr>
-            </thead>
-            <tbody>
-              {simulador.empresas.map((emp) => {
-                const [maxBarcos, esRescate] = juegoTerminado
-                  ? [0, false]
-                  : simulador.obtenerMaxBarcos(emp, precioBarco);
-                return (
-                  <tr key={emp.nombre} className="border-b border-[#f0f3f5]">
-                    <td className="py-2 px-3 text-center font-bold text-[#2980b9]">
-                      {emp.nombre}
-                    </td>
-                    <td
-                      className={`py-2 px-3 text-center font-bold ${
-                        emp.dinero >= 0 ? 'text-[#27ae60]' : 'text-[#e74c3c]'
+        {/* Top Panel: Market Info + Ecosystem Chart */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <section className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+            {juegoTerminado ? (
+              <>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                    Temporada finalizada (12 meses)
+                  </div>
+                  <div className="text-xl font-bold text-[#0F172A] mt-1">
+                    {simulador.perfil_nombre}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#E2E8F0]">
+                  <div>
+                    <div className="text-xs text-[#64748B]">Población final</div>
+                    <div className="text-2xl font-mono font-bold text-[#0F172A] mt-0.5 tabular-nums">
+                      {fmtInt(pobFinal)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-[#64748B]">Ecosistema</div>
+                    <div
+                      className={`text-sm font-bold mt-1.5 ${
+                        pobFinal < simulador.umbral_peligro
+                          ? 'text-[#DC2626]'
+                          : pobFinal >= simulador.umbral_sostenible
+                            ? 'text-[#059669]'
+                            : 'text-[#D97706]'
                       }`}
                     >
-                      {fmtEur(emp.dinero)} €
-                    </td>
-                    <td
-                      className={`py-2 px-3 text-center ${
-                        esRescate ? 'text-[#d35400] font-semibold' : 'text-[#7f8c8d]'
-                      }`}
-                    >
-                      {juegoTerminado
-                        ? 'Fin'
-                        : esRescate
-                          ? 'Rescate: 0 o 1'
-                          : `Máx: ${maxBarcos}`}
-                    </td>
-                    <td className="py-2 px-3 text-center">
-                      <input
-                        type="number"
-                        min={0}
-                        disabled={juegoTerminado}
-                        value={barcosInput[emp.nombre] ?? '0'}
-                        onChange={(e) =>
-                          setBarcosInput((prev) => ({
-                            ...prev,
-                            [emp.nombre]: e.target.value,
-                          }))
-                        }
-                        className="w-24 border border-[#bdc3c7] rounded px-2 py-1 text-center text-sm disabled:bg-[#ecf0f1]"
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      {estadoEco}
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-baseline justify-between border-b border-[#E2E8F0] pb-3">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                      Mes actual
+                    </div>
+                    <div className="text-2xl font-bold text-[#0F172A] mt-0.5">
+                      {mesActual}
+                    </div>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-[#0284C7] tabular-nums">
+                    {simulador.mes_idx + 1}/{simulador.meses.length}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-xs text-[#64748B]">Alquiler barco</div>
+                    <div className="text-lg font-mono font-bold text-[#0F172A] mt-0.5 tabular-nums">
+                      {fmtEur(precioBarco)} €
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-[#64748B]">Pescado (est.)</div>
+                    <div className="text-lg font-mono font-bold text-[#0284C7] mt-0.5 tabular-nums">
+                      {fmtEur(precioPescadoEst)} €/ud
+                    </div>
+                    <div className="text-[11px] font-mono text-[#64748B]">
+                      dem. x{demandaIdx.toFixed(1)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-[#64748B]">Coste fijo</div>
+                    <div className="text-sm font-mono font-semibold text-[#0F172A] mt-0.5 tabular-nums">
+                      {config.COSTE_FIJO_OPERATIVO} €
+                    </div>
+                    <div className="text-[11px] text-[#64748B]">
+                      amarre: {config.COSTE_FIJO_AMARRE} €
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-[#64748B]">Línea crédito</div>
+                    <div className="text-sm font-mono font-semibold text-[#0F172A] mt-0.5 tabular-nums">
+                      {config.LIMITE_CREDITO.toLocaleString('en-US')} €
+                    </div>
+                    <div className="text-[11px] text-[#64748B]">
+                      {(config.TASA_INTERES_CREDITO * 100).toFixed(0)}% interés
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-[#64748B] pt-2 border-t border-[#E2E8F0]">
+                  El precio final del pescado varía según la captura total de
+                  este mes.
+                </p>
+              </>
+            )}
+          </section>
+
+          <section className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-sm h-72 flex flex-col">
+            <div className="flex items-baseline justify-between mb-2">
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                {juegoTerminado
+                  ? 'Histórico final: población de peces'
+                  : 'Población confirmada (hasta el turno anterior)'}
+              </h2>
+              <span className="text-[11px] font-mono text-[#64748B]">peces</span>
+            </div>
+            {chartData.length > 0 ? (
+              <div className="w-full flex-1 min-h-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={chartData}
+                    margin={{ top: 8, right: 16, left: 6, bottom: 4 }}
+                  >
+                    <CartesianGrid
+                      stroke="#E2E8F0"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="mes"
+                      tick={TICK_STYLE}
+                      stroke="#CBD5E1"
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, Math.round(simulador.capacidad_carga * 1.1)]}
+                      tickFormatter={(v) => formatearK(Number(v))}
+                      tick={TICK_STYLE}
+                      stroke="#CBD5E1"
+                      tickLine={false}
+                      axisLine={false}
+                      width={48}
+                    />
+                    <Tooltip
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={(val) => [
+                        `${fmtInt(Number(val))} peces`,
+                        'Población',
+                      ]}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <ReferenceLine
+                      y={simulador.capacidad_carga}
+                      stroke="#059669"
+                      strokeDasharray="5 5"
+                      label={{
+                        value: `Cap. (${formatearK(simulador.capacidad_carga)})`,
+                        position: 'insideTopRight',
+                        fill: '#047857',
+                        fontSize: 10,
+                      }}
+                    />
+                    <ReferenceLine
+                      y={simulador.umbral_sostenible}
+                      stroke="#D97706"
+                      strokeDasharray="3 4"
+                      label={{
+                        value: `Sost. (${formatearK(simulador.umbral_sostenible)})`,
+                        position: 'insideTopRight',
+                        fill: '#B45309',
+                        fontSize: 10,
+                      }}
+                    />
+                    <ReferenceLine
+                      y={simulador.umbral_peligro}
+                      stroke="#DC2626"
+                      strokeDasharray="5 5"
+                      label={{
+                        value: `Peligro (${formatearK(simulador.umbral_peligro)})`,
+                        position: 'insideBottomRight',
+                        fill: '#B91C1C',
+                        fontSize: 10,
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="poblacion"
+                      name="Población"
+                      stroke="#0284C7"
+                      strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#0284C7', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="w-full flex-1 flex items-center justify-center text-center text-sm text-[#64748B]">
+                Sin datos confirmados aún (se revelarán al cerrar el primer mes)
+              </div>
+            )}
+          </section>
         </div>
 
-        <div className="mt-4 flex justify-center">
-          <button
-            disabled={juegoTerminado}
-            onClick={procesarTurno}
-            className="bg-[#3498db] hover:bg-[#2980b9] disabled:bg-[#95a5a6] text-white font-bold px-6 py-2 rounded cursor-pointer disabled:cursor-not-allowed"
+        {/* Fleet Decisions Table */}
+        <section className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Flota pesquera · {simulador.perfil_nombre}
+            </h2>
+            <span className="text-xs font-mono text-[#64748B]">
+              +{(simulador.recargo_barco_extra * 100).toFixed(0)}% coste extra por barco &gt;{' '}
+              {config.BARCOS_REF_POR_EQUIPO}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] text-xs uppercase tracking-wider">
+                  <th className="py-2.5 px-4 text-left">Empresa</th>
+                  <th className="py-2.5 px-4 text-right">Capital</th>
+                  <th className="py-2.5 px-4 text-center">Capacidad flota</th>
+                  <th className="py-2.5 px-4 text-center">Barcos a alquilar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {simulador.empresas.map((emp) => {
+                  const [maxBarcos, esRescate] = juegoTerminado
+                    ? [0, false]
+                    : simulador.obtenerMaxBarcos(emp, precioBarco);
+                  return (
+                    <tr key={emp.nombre} className="hover:bg-[#F8FAFC]">
+                      <td className="py-3 px-4 font-semibold text-[#0F172A]">
+                        {emp.nombre}
+                      </td>
+                      <td
+                        className={`py-3 px-4 text-right font-mono font-semibold tabular-nums ${
+                          emp.dinero >= 0 ? 'text-[#059669]' : 'text-[#DC2626]'
+                        }`}
+                      >
+                        {fmtEur(emp.dinero)} €
+                      </td>
+                      <td
+                        className={`py-3 px-4 text-center font-mono text-xs tabular-nums ${
+                          esRescate
+                            ? 'text-[#D97706] font-semibold'
+                            : 'text-[#64748B]'
+                        }`}
+                      >
+                        {juegoTerminado
+                          ? 'Fin'
+                          : esRescate
+                            ? 'Rescate: 0 o 1'
+                            : `Máx: ${maxBarcos}`}
+                      </td>
+                      <td className="py-3 px-4 text-center">
+                        <input
+                          type="number"
+                          min={0}
+                          disabled={juegoTerminado}
+                          value={barcosInput[emp.nombre] ?? '0'}
+                          onChange={(e) =>
+                            setBarcosInput((prev) => ({
+                              ...prev,
+                              [emp.nombre]: e.target.value,
+                            }))
+                          }
+                          className="w-24 border border-[#CBD5E1] rounded-lg px-2 py-1.5 text-center font-mono text-sm text-[#0F172A] tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex justify-center">
+            <button
+              disabled={juegoTerminado}
+              onClick={procesarTurno}
+              className="min-h-[44px] inline-flex items-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold px-6 py-2.5 rounded-xl text-sm cursor-pointer disabled:cursor-not-allowed transition-colors"
+            >
+              <Anchor className="w-4 h-4" />
+              Pescar y avanzar mes
+            </button>
+          </div>
+        </section>
+
+        {/* Bottom Panel: Console Log */}
+        <section className="flex-1 min-h-[200px] bg-[#0F172A] rounded-2xl border border-[#1E293B] overflow-hidden shadow-sm flex flex-col">
+          <div className="px-4 py-2 border-b border-[#1E293B] text-[11px] font-mono text-[#94A3B8]">
+            Registro de capturas y ranking
+          </div>
+          <pre
+            ref={logRef}
+            className="flex-1 text-[#E2E8F0] font-mono text-xs leading-relaxed p-4 overflow-y-auto whitespace-pre-wrap max-h-80"
           >
-            PESCAR Y AVANZAR MES
-          </button>
-        </div>
-      </fieldset>
-
-      {/* Bottom Panel: Console Log */}
-      <div className="flex-1 min-h-[220px] flex flex-col">
-        <pre
-          ref={logRef}
-          className="flex-1 bg-[#2c3e50] text-[#ecf0f1] font-mono text-xs md:text-sm p-3 rounded overflow-y-auto whitespace-pre-wrap max-h-80"
-        >
-          {logText || 'Consola lista. Asigna el número de barcos y pulsa "PESCAR Y AVANZAR MES".'}
-        </pre>
-      </div>
+            {logText ||
+              'Consola lista. Asigna el número de barcos y pulsa «Pescar y avanzar mes».'}
+          </pre>
+        </section>
+      </main>
     </div>
   );
 }

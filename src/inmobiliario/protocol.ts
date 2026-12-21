@@ -1,6 +1,7 @@
 import type { CalidadVivienda, EventoAnunciado } from './config';
 
 export type RoomPhase = 'lobby' | 'playing' | 'resolving' | 'finished';
+export type ResolvingReason = 'timeout' | 'all_submitted' | 'manual' | null;
 
 export interface DecisionPayload {
   b: number;
@@ -77,6 +78,7 @@ export interface CompanyPublicDTO {
     beneficio_neto: number;
     rentabilidad_pct: number;
     quebrada_en_turno: boolean;
+    feedback_line: string;
   };
 }
 
@@ -86,11 +88,13 @@ export interface TimerDTO {
   paused: boolean;
   locked: boolean;
   autoAdvance: boolean;
+  autoResolveAllSubmitted: boolean;
 }
 
 export interface RoomStateDTO {
   roomCode: string;
   phase: RoomPhase;
+  resolvingReason: ResolvingReason;
   timer: TimerDTO;
   market: MarketSummaryDTO | null;
   companies: CompanyPublicDTO[];
@@ -103,6 +107,10 @@ export type ClientToServerMessage =
       type: 'host:create';
       durationSec?: number;
       autoAdvance?: boolean;
+      autoResolveAllSubmitted?: boolean;
+    }
+  | {
+      type: 'host:auto_resume';
     }
   | {
       type: 'host:start';
@@ -121,6 +129,7 @@ export type ClientToServerMessage =
       hostToken: string;
       durationSec: number;
       autoAdvance?: boolean;
+      autoResolveAllSubmitted?: boolean;
     }
   | {
       type: 'host:adjust_timer';
@@ -154,6 +163,9 @@ export type ClientToServerMessage =
       companyName: string;
     }
   | {
+      type: 'client:auto_resume';
+    }
+  | {
       type: 'client:resume';
       roomCode: string;
       clientToken: string;
@@ -173,6 +185,10 @@ export type ServerToClientMessage =
       roomCode: string;
       hostToken: string;
       state: RoomStateDTO;
+      resumed?: boolean;
+    }
+  | {
+      type: 'host:no_session';
     }
   | {
       type: 'client:joined';
@@ -182,6 +198,10 @@ export type ServerToClientMessage =
       companyName: string;
       draft: DecisionPayload;
       state: RoomStateDTO;
+      resumed?: boolean;
+    }
+  | {
+      type: 'client:no_session';
     }
   | {
       type: 'room:state';
