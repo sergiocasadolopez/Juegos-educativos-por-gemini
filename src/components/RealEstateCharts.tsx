@@ -12,7 +12,22 @@ import {
 import * as config from '../inmobiliario/config';
 import { fmtEur, SimuladorInmobiliario } from '../inmobiliario/simulador';
 
-export function IpcChart({ simulador }: { simulador: SimuladorInmobiliario }) {
+export interface SimuladorChartSource {
+  ano_actual: number;
+  historial_anios: number[];
+  historial_ipc: number[];
+  cohortes: number[];
+  empresas: Array<{
+    nombre: string;
+    color: string;
+    quebrada: boolean;
+    historial_rentabilidad: number[];
+    historial_dinero: number[];
+  }>;
+  estimarDemandaYCostes: () => [number, number];
+}
+
+export function IpcChart({ simulador }: { simulador: SimuladorChartSource }) {
   const data = simulador.historial_ipc.map((val, i) => ({
     anio:
       i < simulador.historial_anios.length
@@ -63,7 +78,7 @@ export function IpcChart({ simulador }: { simulador: SimuladorInmobiliario }) {
 export function RentabilidadChart({
   simulador,
 }: {
-  simulador: SimuladorInmobiliario;
+  simulador: SimuladorChartSource;
 }) {
   const numPuntos = Math.max(
     1,
@@ -135,7 +150,7 @@ export function CapitalChart({
   simulador,
   svgId,
 }: {
-  simulador: SimuladorInmobiliario;
+  simulador: SimuladorChartSource;
   svgId?: string;
 }) {
   const numPuntos = Math.max(
@@ -213,7 +228,7 @@ export function PiramideChart({
   simulador,
   svgId,
 }: {
-  simulador: SimuladorInmobiliario;
+  simulador: SimuladorChartSource;
   svgId?: string;
 }) {
   const cohortes = simulador.cohortes;

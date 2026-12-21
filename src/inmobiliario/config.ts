@@ -30,8 +30,8 @@ export const PODER_ADQUISITIVO_MAX = 1.5;
 
 export const IPC_INICIAL = 100.0;
 export const IPC_MINIMO = 30.0;
-export const IPC_VARIACION_MIN = -0.05;
-export const IPC_VARIACION_MAX = 0.2;
+export const IPC_VARIACION_MIN = -0.04;
+export const IPC_VARIACION_MAX = 0.08;
 
 export const ANIO_INICIAL = 2025;
 export const PASO_ANIOS = 5;
