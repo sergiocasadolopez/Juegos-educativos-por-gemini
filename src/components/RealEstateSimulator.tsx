@@ -50,7 +50,7 @@ export function RealEstateSimulator({ onBack }: { onBack: () => void }) {
     texto: string;
   } | null>(null);
 
-  // Auxiliary "windows" (toggled panels)
+  // Auxiliary panels
   const [showIpc, setShowIpc] = useState(true);
   const [showRentabilidad, setShowRentabilidad] = useState(true);
   const [showPiramide, setShowPiramide] = useState(false);

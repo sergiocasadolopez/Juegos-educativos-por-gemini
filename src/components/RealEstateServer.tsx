@@ -524,7 +524,7 @@ export function RealEstateServer({ onBack }: { onBack: () => void }) {
             </div>
           )}
 
-          {/* Projector Join Hero with QR Code */}
+          {/* Join code and QR */}
           <section className="bg-white border border-[#E2E8F0] rounded-2xl p-6 md:p-8 shadow-sm grid grid-cols-1 md:grid-cols-[1fr_auto] gap-6 items-center">
             <div className="flex flex-col gap-3">
               <div className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
@@ -1005,7 +1005,7 @@ export function RealEstateServer({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      {/* Clean single-row top bar */}
+      {/* Top bar */}
       <header className="bg-white border-b border-[#E2E8F0] px-4 md:px-6 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <h1 className="text-base md:text-lg font-bold text-[#0F172A] truncate">

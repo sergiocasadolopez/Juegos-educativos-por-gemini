@@ -177,18 +177,32 @@ function clearSessionCookie(
   res.append('Set-Cookie', parts.join('; '));
 }
 
+function isPrivateLanIpv4(ip: string): boolean {
+  if (ip.startsWith('192.168.') || ip.startsWith('10.')) return true;
+  if (ip.startsWith('172.')) {
+    const second = Number.parseInt(ip.split('.')[1] ?? '', 10);
+    return second >= 16 && second <= 31;
+  }
+  return false;
+}
+
 function getLanIps(): string[] {
   const nets = os.networkInterfaces();
-  const ips: string[] = [];
+  const privateIps: string[] = [];
+  const otherIps: string[] = [];
   for (const entries of Object.values(nets)) {
     if (!entries) continue;
     for (const info of entries) {
       if (info.family === 'IPv4' && !info.internal) {
-        ips.push(info.address);
+        if (isPrivateLanIpv4(info.address)) {
+          privateIps.push(info.address);
+        } else if (!info.address.startsWith('169.254.')) {
+          otherIps.push(info.address);
+        }
       }
     }
   }
-  return ips;
+  return [...privateIps, ...otherIps];
 }
 
 function sendJson(ws: WebSocket | null, payload: ServerToClientMessage): void {
@@ -1093,6 +1107,9 @@ async function startServer(): Promise<void> {
     });
 
     ws.on('message', (data) => handleMessage(ws, data));
+    ws.on('error', () => {
+      // Closed abruptly; cleanup runs in 'close'
+    });
     ws.on('close', () => {
       const meta = socketMeta.get(ws);
       if (!meta || !meta.roomCode) return;

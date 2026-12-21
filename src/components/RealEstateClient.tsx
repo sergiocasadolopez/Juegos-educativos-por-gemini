@@ -186,7 +186,7 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
     }
   }, [connected, session, send]);
 
-  // Safety timeout so the join form is never stuck if server is slow
+  // Avoid keeping the loading view stuck if the server responds slowly
   useEffect(() => {
     if (!checkingResume) return;
     const id = window.setTimeout(() => setCheckingResume(false), 2500);
@@ -498,7 +498,7 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
     );
   }
 
-  // PLAYING / RESOLVING VIEW (Minimal 4º ESO student layout — zero extra clutter)
+  // PLAYING / RESOLVING VIEW
   const market = roomState.market!;
   const locked =
     roomState.timer.locked ||
@@ -775,7 +775,7 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
           </form>
         )}
 
-        {/* Last Turn Summary + Single 1-Line Feedback */}
+        {/* Last turn summary */}
         {roomState.lastTurn && (
           <section className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-sm text-xs text-[#334155] flex flex-col gap-1.5">
             <div className="font-semibold text-[#0F172A]">

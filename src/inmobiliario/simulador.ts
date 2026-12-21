@@ -1617,7 +1617,4 @@ export class SimuladorInmobiliario {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `Informe_Inmobiliario_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.txt`;
   }
-
-  // Re-export helper for external consumers if needed
-  static fmtSigned = fmtSignedEur;
 }

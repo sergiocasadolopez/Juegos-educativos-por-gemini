@@ -6,21 +6,31 @@ El proyecto está implementado como una **aplicación web full-stack** en **Reac
 
 ---
 
-## Estado actual del proyecto
+## Estado actual del proyecto (v1.0.0)
 
-- ✅ **Simulador de Mercado Inmobiliario** migrado completamente a web y ampliado con:
-  - **Modo Servidor (Profesor)** en tiempo real: creación de sala con código único, lista en vivo de empresas conectadas, bloqueo de admisión al iniciar la partida, temporizador gestionado por el servidor con bloqueo automático de respuestas y avance de turno, resumen general del mercado para proyector, gráficas y exportación de resultados.
-  - **Modo Cliente (Alumno)** en tiempo real: unión mediante código de sala o enlace directo, elección de nombre único para la empresa, vista sincronizada del estado general del mercado y el temporizador, formulario exclusivo para su propia empresa y resumen del último turno resuelto.
+- **Simulador de Mercado Inmobiliario**:
+  - **Profesor (Servidor)** en tiempo real:
+    - Creación de sala con código único de 4 caracteres y **código QR** con detección automática de la IP local (`/api/network-info`) para que los alumnos se unan en segundos.
+    - Lista en vivo de empresas conectadas, retirada de equipos y bloqueo de admisión al comenzar la partida.
+    - Temporizador sincronizado por el servidor con bloqueo automático al agotarse el tiempo y opción de **resolución automática en cuanto envíen todas las empresas activas**.
+    - Aviso visual urgente y **avisos sonoros en los últimos 10 segundos** y cierres de turno (con botón para silenciar).
+    - **Recuperación automática de sala tras recargar la pestaña** mediante cookies `HttpOnly` de sesión.
+    - Gráficas interactivas (IPC, rentabilidad neta, capital y pirámide demográfica), guardado JSON e **informe final `.txt` completo**.
+  - **Alumno (Cliente)** en tiempo real:
+    - Vista minimalista pensada para 4.º de ESO y dispositivos móviles (botones y campos táctiles cómodos).
+    - Unión mediante código QR, enlace directo o código de sala con elección de nombre único para la empresa.
+    - Resumen compartido del mercado, temporizador con alerta visual en los últimos 10 segundos, formulario exclusivo de su empresa y **una línea de retroalimentación al final de cada turno**.
+    - **Recuperación automática de su empresa** si recarga la pestaña por accidente.
   - **Modo Local (1 pantalla)**: funcionamiento clásico para dirigir toda la partida desde un único ordenador.
   - **Motor económico y demográfico refinado**:
-    - Corrección de la asimetría demográfica entre emancipación y liberación de viviendas (factor simétrico `0.8`) y cobertura neutra (`1.0`) cuando la demanda neta es cero, evitando desplomes artificiales de población.
+    - Corrección de la asimetría demográfica entre emancipación y liberación de viviendas (factor simétrico `0.8`) y cobertura neutra (`1.0`) cuando la demanda neta es cero.
     - Competencia real por gamas (`Baja`, `Media`, `Alta`), sustitución parcial entre gamas adyacentes y techo realista de precios ante escasez extrema.
     - Ligera prioridad comercial de la obra nueva frente al stock antiguo sin vender (`1.0` frente a `0.8`).
-    - IPC moderado y conectado a la actividad real del mercado (sobrecalentamiento de construcción, presión por escasez y enfriamiento por exceso de stock).
-  - **Informe final `.txt` completo**: incluye metadatos y reglas del simulador, clasificación final, resumen macroeconómico y estadístico (HHI, gamas, hitos), comparativa demográfica inicial vs. final, desglose por empresa, cronología completa turno a turno y dos bloques **CSV** (`CSV_MERCADO_TURNOS` y `CSV_EMPRESAS_TURNOS`) listos para análisis externo.
+    - IPC moderado y conectado a la actividad real del mercado.
+  - **Informe final `.txt` completo**: metadatos y reglas del simulador, clasificación final, resumen macroeconómico y estadístico (HHI, gamas, hitos), comparativa demográfica inicial vs. final, desglose por empresa, cronología turno a turno y dos bloques **CSV** (`CSV_MERCADO_TURNOS` y `CSV_EMPRESAS_TURNOS`) listos para análisis externo.
   - Guardado y carga de partidas en formato JSON (compatible con partidas previas).
-- ✅ **Simulador de Pesca Escolar** funcional en modo web (12 meses, crecimiento logístico, efecto Allee, captura exponencial de Baranov, tres escenarios de dificultad, precios dinámicos de flota y pescado, línea de crédito, modo rescate y gráfica en tiempo real).
-- ℹ️ Nota: la antigua versión de escritorio en Python/Tkinter ha sido sustituida por la actual aplicación web.
+- **Simulador de Ecosistema Pesquero**: funcional en modo web (12 meses, crecimiento logístico, efecto Allee, captura exponencial de Baranov, tres escenarios de dificultad, precios dinámicos de flota y pescado, línea de crédito, modo rescate y gráfica en tiempo real).
+- **Interfaz rediseñada**: estética moderna, clara y responsive en ambos simuladores y en el menú principal, manteniendo la vista del alumnado limpia y sin distracciones.
 
 ---
 
@@ -28,28 +38,31 @@ El proyecto está implementado como una **aplicación web full-stack** en **Reac
 
 ```text
 Juegos-educativos-por-gemini/
-├── index.html                        # Punto de entrada HTML
+├── index.html                        # Punto de entrada HTML y tipografías
 ├── metadata.json                     # Metadatos de la aplicación
-├── package.json                      # Dependencias y scripts npm
+├── package.json                      # Dependencias y scripts npm (v1.0.0)
 ├── server.ts                         # Servidor Express + WebSocket (puerto 3000)
 ├── tsconfig.json                     # Configuración TypeScript (frontend)
 ├── vite.config.ts                    # Configuración de Vite y Tailwind CSS
+├── CHANGELOG.md                      # Notas de la primera release (v1.0.0)
 ├── LICENSE
 ├── README.md
 └── src/
     ├── App.tsx                       # Menú principal y selección de modo
     ├── index.css                     # Estilos globales (Tailwind v4)
     ├── main.tsx                      # Arranque de React
+    ├── assets/images/                # Ilustraciones de portada de los simuladores
     ├── components/
-    │   ├── RealEstateServer.tsx      # Vista Servidor (Profesor / proyector)
-    │   ├── RealEstateClient.tsx      # Vista Cliente (Alumno / móvil o portátil)
+    │   ├── RealEstateServer.tsx      # Vista Profesor (Servidor / proyector + QR)
+    │   ├── RealEstateClient.tsx      # Vista Alumno (Cliente / móvil o portátil)
     │   ├── RealEstateSimulator.tsx   # Vista Local (1 pantalla)
     │   ├── RealEstateCharts.tsx      # Gráficas IPC, rentabilidad, capital y pirámide
-    │   └── FishingSimulator.tsx      # Simulador de Pesca Escolar
+    │   └── FishingSimulator.tsx      # Simulador de Ecosistema Pesquero
     ├── inmobiliario/
     │   ├── config.ts                 # Parámetros macroeconómicos y demográficos
     │   ├── simulador.ts              # Motor económico, demografía, JSON e informe TXT
     │   ├── protocol.ts               # Tipos compartidos del protocolo WebSocket
+    │   ├── audioChime.ts             # Avisos sonoros con Web Audio API
     │   └── useClassroomSocket.ts     # Hook de conexión WebSocket con reconexión
     └── pesca/
         ├── config.ts                 # Parámetros biológicos y económicos
@@ -120,6 +133,7 @@ El servidor quedará escuchando en todas las interfaces de red (`0.0.0.0`) en el
 
 - En el propio equipo: `http://localhost:3000`
 - Comprobación rápida de estado: `http://localhost:3000/api/health`
+- Detección de IPs de red local: `http://localhost:3000/api/network-info`
 
 ---
 
@@ -130,24 +144,7 @@ Para que los alumnos se conecten desde sus portátiles, Chromebooks, tablets o m
 ### 1. Arranca el servidor en el ordenador del profesor
 Ejecuta el proyecto en modo producción (recomendado) o con `npm run dev`. Deja la ventana de la terminal abierta durante toda la sesión.
 
-### 2. Obtén la dirección IP local del ordenador del profesor
-
-- **Windows:**
-  ```cmd
-  ipconfig
-  ```
-  Busca la línea **Dirección IPv4** del adaptador activo (por ejemplo, `192.168.1.45` o `10.0.2.15`).
-- **Linux:**
-  ```bash
-  hostname -I
-  ```
-- **macOS:**
-  ```bash
-  ipconfig getifaddr en0
-  ```
-  *(Si usas adaptador de red por cable en lugar de Wi-Fi, prueba con `en1` o consúltalo en Ajustes del Sistema → Red).*
-
-### 3. Permite el puerto `3000` (TCP) en el firewall
+### 2. Permite el puerto `3000` (TCP) en el firewall
 Si los alumnos no pueden abrir la página desde sus dispositivos, permite el tráfico entrante en el puerto **3000/TCP** (solo en redes privadas/del aula):
 
 - **Windows (PowerShell como administrador):**
@@ -160,38 +157,39 @@ Si los alumnos no pueden abrir la página desde sus dispositivos, permite el tr�
   ```
 - **macOS:** si aparece el aviso al iniciar Node.js, pulsa **Permitir** conexiones entrantes.
 
-### 4. Crea la sala desde el equipo del profesor
+### 3. Crea la sala desde el equipo del profesor
 1. Abre `http://localhost:3000` en el navegador del profesor (y proyéctalo en la pizarra).
-2. Pulsa **«🖥️ Modo Servidor (Profesor)»**.
-3. Se creará automáticamente una sala con un **código de 4 caracteres** (por ejemplo, `K7MP`).
-4. Configura si lo deseas la **duración por turno** (por defecto 3 minutos) y mantén activada la opción de **bloquear y pasar turno automáticamente** al agotarse el tiempo.
+2. Pulsa **«Profesor (Servidor)»**.
+3. Se creará automáticamente una sala con un **código de 4 caracteres** (por ejemplo, `K7MP`) y un **código QR** que ya apunta a la IP local detectada automáticamente (si el equipo tiene varias interfaces de red, puedes elegir la correcta en la propia pantalla).
+4. Configura si lo deseas la **duración por turno** (por defecto 3 minutos), la opción de **bloquear y avanzar al agotarse el tiempo**, la **resolución automática cuando todas las empresas activas envíen** y el botón de **avisos sonoros**.
 
-### 5. Conecta a los alumnos (Modo Cliente)
-Los alumnos pueden entrar de dos formas usando la IP local del profesor:
+### 4. Conecta a los alumnos (Modo Alumno)
+Los alumnos pueden entrar de tres formas:
 
-1. **Manualmente:** abrir `http://<IP-DEL-PROFESOR>:3000` (ejemplo: `http://192.168.1.45:3000`), pulsar **«📱 Modo Cliente (Alumno)»**, introducir el **código de sala** y escribir el **nombre único** de su empresa.
-2. **Con enlace directo:** compartir el enlace con el formato:
+1. **Escaneando el QR** proyectado en la pizarra.
+2. **Con el enlace directo** copiado desde la pantalla del profesor:
    ```text
    http://<IP-DEL-PROFESOR>:3000/?modo=cliente&sala=<CODIGO>
    ```
-   *(Ejemplo: `http://192.168.1.45:3000/?modo=cliente&sala=K7MP`). Ten en cuenta que el botón «Copiar enlace directo» usa la dirección desde la que abrió la página el profesor: si entraste con `http://localhost:3000`, sustituye `localhost` por tu IP local antes de compartirlo, o abre el navegador del profesor directamente en `http://<IP-DEL-PROFESOR>:3000`.*
+3. **Manualmente:** abrir `http://<IP-DEL-PROFESOR>:3000`, pulsar **«Alumno (Cliente)»**, introducir el **código de sala** y elegir un **nombre único** para su empresa.
 
-### 6. Desarrollo de la partida y cierre
+### 5. Desarrollo de la partida y cierre
 1. Según se conectan los grupos, sus empresas aparecen en tiempo real en la pantalla del profesor (puedes retirar alguna si hace falta antes de empezar).
-2. Cuando toda la clase esté lista, pulsa **«🔒 Bloquear sala y comenzar simulación»**. Desde ese momento no podrá unirse ninguna empresa nueva.
+2. Cuando toda la clase esté lista, pulsa **«Bloquear sala y comenzar»**. Desde ese momento no podrá unirse ninguna empresa nueva.
 3. En cada turno, tanto el servidor como los clientes muestran el mismo resumen general del mercado y el temporizador sincronizado. Los alumnos solo ven y envían los datos (`Baja`, `Media`, `Alta`) de su propia empresa; sus decisiones permanecen ocultas para el resto hasta que se resuelve el turno.
-4. Al agotarse el tiempo reglamentario, el servidor **bloquea la introducción de valores** inmediatamente y avanza automáticamente al siguiente turno (también puedes pausar, añadir/quitar 30 segundos o pulsar **«Resolver ahora»**).
-5. Al terminar la simulación (20 turnos o quiebra de todas las empresas), descarga desde el modo Servidor el **Informe Final (`.txt`)** y/o el guardado (`.json`).
+4. En los **últimos 10 segundos** aparece un aviso visual (y avisos sonoros en el proyector si el sonido está activado). El turno se resuelve automáticamente cuando se agota el tiempo o cuando todas las empresas activas han confirmado su decisión (según la configuración).
+5. Tras cada turno resuelto, cada equipo ve una única línea de retroalimentación sobre su resultado.
+6. Al terminar la simulación (20 turnos o quiebra de todas las empresas), descarga desde la pantalla del profesor el **Informe final (`.txt`)** y/o la **Partida (`.json`)**.
 
 ---
 
 ## Notas y solución de problemas
 
-- **Los alumnos no cargan la página:** comprueba que están en la misma red Wi-Fi/LAN, que usas la IP correcta del profesor (`http://`, no `https://`), que el firewall permite el puerto `3000/TCP` y que el punto de acceso Wi-Fi no tiene activado el *aislamiento de clientes* (AP isolation).
-- **Si usas un enlace de vista previa con `http://localhost:3000` en el proyector:** abre `http://<IP-DEL-PROFESOR>:3000` también en el navegador del profesor para que el botón de copiar enlace incluya automáticamente la IP accesible desde el aula.
-- **Estado en memoria:** las salas en tiempo real viven en la memoria del servidor mientras esté encendido. Si cierras la terminal o reinicias el proceso, las salas activas se pierden; utiliza el botón **Guardar** en el modo Servidor si quieres conservar una copia `.json`.
-- **No cierres la pestaña del profesor** durante la partida: la sesión de control del anfitrión se guarda únicamente en la memoria de esa pestaña.
-- **Reconexión de alumnos:** si un alumno pierde momentáneamente el Wi-Fi, su cliente intenta reconectarse automáticamente y recuperar su empresa aunque la admisión ya esté cerrada (sin cerrar la pestaña).
+- **Los alumnos no cargan la página:** comprueba que están en la misma red Wi-Fi/LAN, que la URL usa `http://` (no `https://`), que el firewall permite el puerto `3000/TCP` y que el punto de acceso Wi-Fi no tiene activado el *aislamiento de clientes* (AP isolation).
+- **Si el ordenador tiene varias IPs (VPN, adaptadores virtuales, etc.):** selecciona la IP correcta de la red del aula debajo del botón de copiar enlace en la sala de espera; el QR se actualiza al instante.
+- **Recuperación si se recarga una pestaña:** tanto el profesor como los alumnos recuperan automáticamente su sala y su empresa gracias a cookies de sesión `HttpOnly` gestionadas por el servidor.
+- **Estado en memoria:** las salas en tiempo real viven en la memoria del servidor mientras esté encendido. Si reinicias el proceso de Node.js, las salas activas se pierden; utiliza el botón **Guardar** en el modo Profesor si quieres conservar una copia `.json`.
+- **Reconexión de alumnos:** si un alumno pierde momentáneamente el Wi-Fi, su navegador intenta reconectarse automáticamente y recuperar su empresa aunque la admisión ya esté cerrada.
 
 ---
 
@@ -212,4 +210,4 @@ Este proyecto se distribuye bajo la licencia **GNU Affero General Public License
 
 ## Releases
 
-[Descargar las releases en GitHub](https://github.com/sergiocasadolopez/Juegos-educativos/releases)
+Todavía no hay releases publicadas en este repositorio. Cuando se publique la primera versión (`v1.0.0`), aparecerá en la pestaña **Releases** de este proyecto en GitHub.
