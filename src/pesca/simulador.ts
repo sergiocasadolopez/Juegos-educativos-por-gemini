@@ -146,7 +146,10 @@ export class SimuladorPesca {
     return round2(acotado);
   }
 
-  calcularPrecioPescadoParaCaptura(capturaReferencia: number): number {
+  calcularPrecioPescadoParaCaptura(
+    capturaReferencia: number,
+    mesIdx = this.mes_idx,
+  ): number {
     const capturaEfectiva = Math.max(
       config.RATIO_OFERTA_MIN_CAPTURA * this.captura_total_ref,
       capturaReferencia,
@@ -155,7 +158,7 @@ export class SimuladorPesca {
     const factorOferta = Math.pow(ratioOferta, config.ELASTICIDAD_PRECIO_OFERTA);
     const precio =
       this.precio_base_pescado *
-      this.demanda_pescado[this.mes_idx] *
+      this.demanda_pescado[mesIdx] *
       factorOferta;
     const acotado = Math.min(
       config.PRECIO_MAXIMO_PESCADO,

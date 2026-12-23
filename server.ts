@@ -25,6 +25,8 @@ import {
   type RegistroTurno,
   SimuladorInmobiliario,
 } from './src/inmobiliario/simulador.ts';
+import { attachPescaRoutes } from './src/pesca/serverPesca.ts';
+import { attachRpgRoutes } from './src/rol/serverRpg.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1030,7 +1032,14 @@ function isOriginAllowed(req: http.IncomingMessage): boolean {
 async function startServer(): Promise<void> {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '64kb' }));
+  const defaultJsonParser = express.json({ limit: '64kb' });
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/rpg/rooms/') && req.path.endsWith('/story')) {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, rooms: rooms.size });
@@ -1091,12 +1100,44 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
+  const pescaWss = attachPescaRoutes(app, isOriginAllowed);
+  const rpgWss = attachRpgRoutes(app, isOriginAllowed);
+
   const server = http.createServer(app);
   const wss = new WebSocketServer({
-    server,
-    path: '/ws',
+    noServer: true,
     maxPayload: 32 * 1024,
-    verifyClient: ({ req }: { req: http.IncomingMessage }) => isOriginAllowed(req),
+  });
+
+  server.on('upgrade', (req, socket, head) => {
+    if (!isOriginAllowed(req)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+    let pathname = '';
+    try {
+      pathname = new URL(req.url ?? '', `http://${req.headers.host ?? 'localhost'}`).pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
+
+    if (pathname === '/ws') {
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws-pesca') {
+      pescaWss.handleUpgrade(req, socket, head, (ws) => {
+        pescaWss.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws-rpg') {
+      rpgWss.handleUpgrade(req, socket, head, (ws) => {
+        rpgWss.emit('connection', ws, req);
+      });
+    } else {
+      socket.destroy();
+    }
   });
 
   wss.on('connection', (ws, req) => {
