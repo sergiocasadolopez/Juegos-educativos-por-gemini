@@ -16,6 +16,7 @@ import * as config from '../../pesca/config';
 import {
   fmtEurPesca,
   fmtIntPesca,
+  fmtSignedEurPesca,
   formatClock,
   getEcosystemStatusLabel,
 } from '../../pesca/pescaLogic';
@@ -223,8 +224,8 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!session || !roomState) return;
     setAviso(null);
     const raw = barcosInput.trim();
@@ -280,8 +281,8 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
               Modo Alumno · Pesca
             </h1>
             <p className="text-sm text-[#64748B]">
-              Únete a la sala del profesor y elige el nombre de tu empresa
-              pesquera.
+              Únete a la sala del profesor con el nombre de tu empresa pesquera.
+              Si se restauró una partida guardada, usa el mismo nombre exacto.
             </p>
           </div>
 
@@ -318,7 +319,7 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                 )
               }
               placeholder="Ej: P4M8"
-              className="w-full min-h-[48px] border border-[#CBD5E1] rounded-xl px-3 py-2.5 text-xl font-mono font-bold text-center tracking-[0.2em] uppercase text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
+              className="w-full min-h-[52px] border border-[#CBD5E1] rounded-xl px-3 py-2.5 text-2xl font-mono font-bold text-center tracking-[0.2em] uppercase text-[#0F172A] focus:outline-none focus:border-[#0284C7]"
             />
           </div>
 
@@ -344,7 +345,7 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
           <button
             type="submit"
             disabled={!connected}
-            className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold py-3 rounded-xl cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold py-3 rounded-xl cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             <Anchor className="w-4 h-4" />
             Unirse a la simulación
@@ -434,23 +435,39 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
           </div>
 
           {myTeam && (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 text-center shadow-sm">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 text-center shadow-sm flex flex-col gap-2">
               <div className="text-xs uppercase tracking-wider text-[#64748B] font-semibold">
                 Tu resultado final
               </div>
-              <div className="text-2xl font-bold text-[#0F172A] mt-1">
+              <div className="text-2xl font-bold text-[#0F172A]">
                 #{pos} {myTeam.nombre}
               </div>
               <div
-                className={`text-3xl font-mono font-bold mt-2 tabular-nums ${
+                className={`text-3xl font-mono font-bold tabular-nums ${
                   myTeam.dinero < 0 ? 'text-[#DC2626]' : 'text-[#059669]'
                 }`}
               >
                 {fmtEurPesca(myTeam.dinero)} €
               </div>
-              <div className="text-xs font-mono text-[#64748B] mt-2">
-                Capturas: {fmtIntPesca(myTeam.total_captura)} peces · Barcos
-                alquilados: {myTeam.total_barcos}
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E2E8F0] text-xs font-mono">
+                <div>
+                  <div className="font-sans text-[#64748B]">Capturas</div>
+                  <div className="font-bold text-[#0F172A]">
+                    {fmtIntPesca(myTeam.total_captura)}
+                  </div>
+                </div>
+                <div>
+                  <div className="font-sans text-[#64748B]">Sostenibilidad</div>
+                  <div className="font-bold text-[#0284C7]">
+                    {myTeam.sostenibilidad.indice_sostenibilidad}/100
+                  </div>
+                </div>
+                <div>
+                  <div className="font-sans text-[#64748B]">Perfil</div>
+                  <div className="font-bold text-[#0F172A] font-sans">
+                    {myTeam.sostenibilidad.perfil_estrategia}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -461,8 +478,8 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] text-xs uppercase tracking-wider">
                   <th className="py-2.5 px-3 text-center">Pos</th>
                   <th className="py-2.5 px-3 text-left">Equipo</th>
-                  <th className="py-2.5 px-3 text-right">Capital final</th>
-                  <th className="py-2.5 px-3 text-right">Capturas</th>
+                  <th className="py-2.5 px-3 text-right">Capital</th>
+                  <th className="py-2.5 px-3 text-center">Sost.</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -485,11 +502,11 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                         <span>{t.nombre}</span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F172A]">
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#0F172A] whitespace-nowrap">
                       {fmtEurPesca(t.dinero)} €
                     </td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#64748B]">
-                      {fmtIntPesca(t.total_captura)}
+                    <td className="py-2.5 px-3 text-center font-mono tabular-nums text-[#0284C7]">
+                      {t.sostenibilidad.indice_sostenibilidad}
                     </td>
                   </tr>
                 ))}
@@ -509,9 +526,11 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
     );
   }
 
-  // PLAYING / RESOLVING VIEW
+  // PLAYING / RESOLVING / DEBRIEF VIEW
   const eco = roomState.ecosystem!;
-  const locked = roomState.timer.locked || roomState.phase === 'resolving';
+  const isDebrief = roomState.phase === 'debrief';
+  const locked =
+    isDebrief || roomState.timer.locked || roomState.phase === 'resolving';
   const isUrgent10s =
     roomState.phase === 'playing' &&
     !locked &&
@@ -538,8 +557,7 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
       : config.COSTE_FIJO_OPERATIVO;
   const estTotal = estAlquiler + estExtra + estFijo;
   const saldoTras = (myTeam?.dinero ?? 0) - estTotal;
-  const estInteres =
-    Math.max(0, -saldoTras) * config.TASA_INTERES_CREDITO;
+  const estInteres = Math.max(0, -saldoTras) * config.TASA_INTERES_CREDITO;
 
   const adjustBoats = (delta: number) => {
     const maxAllowed = myTeam?.max_barcos ?? 0;
@@ -547,15 +565,25 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
     setBarcosInput(String(next));
   };
 
+  const quickPresets = myTeam
+    ? Array.from(
+        new Set(
+          [0, 1, 2, 3, myTeam.max_barcos].filter((n) => n <= myTeam.max_barcos),
+        ),
+      ).sort((a, b) => a - b)
+    : [];
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] p-3.5 sm:p-5 flex flex-col items-center">
+    <div className="min-h-screen bg-[#F8FAFC] p-3.5 sm:p-5 pb-28 flex flex-col items-center">
       <div className="w-full max-w-2xl flex flex-col gap-3.5">
         {/* Header */}
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs text-[#64748B] font-medium whitespace-nowrap truncate">
               Sala <span className="font-mono">{session.roomCode}</span> ·{' '}
-              {eco.mes_actual} ({eco.mes_idx + 1}/{eco.total_meses})
+              {isDebrief && roomState.lastMonth
+                ? `Resumen ${roomState.lastMonth.mes_nombre}`
+                : `${eco.mes_actual} (${eco.mes_idx + 1}/${eco.total_meses})`}
             </div>
             <div className="flex items-center gap-2 mt-0.5">
               <span
@@ -572,48 +600,67 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
             <div
               className={`inline-flex items-center gap-1.5 text-2xl font-mono font-bold tabular-nums ${
                 isUrgent10s || roomState.timer.locked
-                  ? 'text-[#DC2626]'
+                  ? isDebrief
+                    ? 'text-[#0284C7]'
+                    : 'text-[#DC2626]'
                   : roomState.timer.remainingSec <= 30
                     ? 'text-[#D97706]'
                     : 'text-[#0F172A]'
               }`}
             >
               <Clock className="w-4 h-4" />
-              {formatClock(roomState.timer.remainingSec)}
+              {isDebrief ? 'Pausa' : formatClock(roomState.timer.remainingSec)}
             </div>
-            <div className="w-28 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden ml-auto mt-1">
-              <div
-                className={`h-full transition-all duration-300 ${
-                  roomState.timer.locked || isUrgent10s
-                    ? 'bg-[#DC2626]'
-                    : ratioTimer <= 0.25
-                      ? 'bg-[#D97706]'
-                      : 'bg-[#0284C7]'
-                }`}
-                style={{ width: `${Math.max(0, Math.min(100, ratioTimer * 100))}%` }}
-              />
-            </div>
+            {!isDebrief && (
+              <div className="w-28 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden ml-auto mt-1">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    roomState.timer.locked || isUrgent10s
+                      ? 'bg-[#DC2626]'
+                      : ratioTimer <= 0.25
+                        ? 'bg-[#D97706]'
+                        : 'bg-[#0284C7]'
+                  }`}
+                  style={{
+                    width: `${Math.max(0, Math.min(100, ratioTimer * 100))}%`,
+                  }}
+                />
+              </div>
+            )}
           </div>
         </header>
 
-        {/* Market Strip */}
-        <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 text-xs text-[#334155] shadow-sm flex flex-col gap-1 font-mono tabular-nums">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Barco: <strong className="text-[#0F172A]">{fmtEurPesca(eco.precio_barco)} €</strong>
-            </span>
-            <span className="font-bold text-[#0284C7]">
-              Pescado est.: {fmtEurPesca(eco.precio_pescado_est)} €/ud (dem. x
-              {eco.demanda_idx.toFixed(1)})
-            </span>
+        {/* Debrief Waiting Banner */}
+        {isDebrief && roomState.lastMonth && (
+          <div className="bg-[#E0F2FE] border border-[#7DD3FC] text-[#0369A1] font-semibold text-sm px-4 py-3 rounded-xl text-center">
+            Pausa para comentar {roomState.lastMonth.mes_nombre} · El profesor
+            abrirá {eco.mes_actual} en breve
           </div>
-          <div className="text-[#475569]">
-            Fijo: {config.COSTE_FIJO_OPERATIVO} € · Amarre:{' '}
-            {config.COSTE_FIJO_AMARRE} € · Extra &gt;{' '}
-            {config.BARCOS_REF_POR_EQUIPO} barcos: +
-            {(eco.recargo_barco_extra * 100).toFixed(0)}%
+        )}
+
+        {/* Market Strip (in playing) */}
+        {!isDebrief && (
+          <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 text-xs text-[#334155] shadow-sm flex flex-col gap-1 font-mono tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                Barco:{' '}
+                <strong className="text-[#0F172A]">
+                  {fmtEurPesca(eco.precio_barco)} €
+                </strong>
+              </span>
+              <span className="font-bold text-[#0284C7]">
+                Pescado est.: {fmtEurPesca(eco.precio_pescado_est)} €/ud (dem. x
+                {eco.demanda_idx.toFixed(1)})
+              </span>
+            </div>
+            <div className="text-[#475569]">
+              Fijo: {config.COSTE_FIJO_OPERATIVO} € · Amarre:{' '}
+              {config.COSTE_FIJO_AMARRE} € · Extra &gt;{' '}
+              {config.BARCOS_REF_POR_EQUIPO} barcos: +
+              {(eco.recargo_barco_extra * 100).toFixed(0)}%
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Ecological warning from previous month */}
         {roomState.lastMonth?.alerta_ecologica === 'critica' && (
@@ -643,7 +690,7 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
         )}
 
         {/* Lock / Resolving Banner */}
-        {(roomState.timer.locked || roomState.phase === 'resolving') && (
+        {!isDebrief && (roomState.timer.locked || roomState.phase === 'resolving') && (
           <div
             className={`border font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 text-center ${
               roomState.resolvingReason === 'all_submitted'
@@ -672,16 +719,90 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
           </div>
         )}
 
-        {confirmedMsg && !roomState.timer.locked && (
+        {confirmedMsg && !locked && (
           <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-sm font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{confirmedMsg}</span>
           </div>
         )}
 
-        {/* Decision Card */}
-        {myTeam && (
+        {/* Last Month Detailed Personal Card (emphasized in debrief) */}
+        {roomState.lastMonth && (isDebrief || myTeam?.last_month) && (
+          <section
+            className={`border rounded-2xl p-4 shadow-sm flex flex-col gap-2 ${
+              isDebrief
+                ? 'bg-white border-[#0284C7] ring-1 ring-[#0284C7]/20'
+                : 'bg-white border-[#E2E8F0]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-sm font-bold text-[#0F172A]">
+                Resultado de {roomState.lastMonth.mes_nombre}
+              </div>
+              {myTeam && (
+                <span className="text-xs font-mono font-semibold text-[#0284C7]">
+                  Sost. {myTeam.sostenibilidad.indice_sostenibilidad}/100
+                </span>
+              )}
+            </div>
+            <div className="text-xs font-mono tabular-nums text-[#475569]">
+              Clase: {roomState.lastMonth.barcos_totales} barcos ·{' '}
+              {fmtIntPesca(roomState.lastMonth.captura_total)} peces · Precio
+              real: {fmtEurPesca(roomState.lastMonth.precio_pescado_real)} €/ud
+              {' · '}Balance:{' '}
+              <span
+                className={
+                  roomState.lastMonth.balance_biologico >= 0
+                    ? 'text-[#059669] font-semibold'
+                    : 'text-[#DC2626] font-semibold'
+                }
+              >
+                {roomState.lastMonth.balance_biologico >= 0 ? '+' : ''}
+                {Math.round(roomState.lastMonth.balance_biologico).toLocaleString('en-US')}
+              </span>
+            </div>
+            {myTeam?.last_month && (
+              <>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E2E8F0] text-center font-mono text-xs">
+                  <div>
+                    <div className="font-sans text-[#64748B]">Tus barcos</div>
+                    <div className="font-bold text-[#0F172A] text-sm">
+                      {myTeam.last_month.barcos_alquilados}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-sans text-[#64748B]">Tu captura</div>
+                    <div className="font-bold text-[#0F172A] text-sm">
+                      {fmtIntPesca(myTeam.last_month.captura_mes)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-sans text-[#64748B]">Beneficio</div>
+                    <div
+                      className={`font-bold text-sm ${
+                        myTeam.last_month.beneficio_mes >= 0
+                          ? 'text-[#059669]'
+                          : 'text-[#DC2626]'
+                      }`}
+                    >
+                      {fmtSignedEurPesca(myTeam.last_month.beneficio_mes, 0)}
+                    </div>
+                  </div>
+                </div>
+                {myTeam.last_month.feedback_line && (
+                  <p className="text-xs font-medium text-[#0284C7] pt-1">
+                    {myTeam.last_month.feedback_line}
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {/* Decision Form (when not in debrief) */}
+        {!isDebrief && myTeam && (
           <form
+            id="pesca-client-form"
             onSubmit={handleSubmit}
             className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm flex flex-col gap-4"
           >
@@ -709,8 +830,8 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                     : `Máximo este mes: ${myTeam.max_barcos}`}
                 </div>
                 <div className="text-[11px] text-[#64748B] font-mono">
-                  Crédito: {config.LIMITE_CREDITO.toLocaleString('en-US')} € (
-                  {(config.TASA_INTERES_CREDITO * 100).toFixed(0)}%)
+                  Sost.: {myTeam.sostenibilidad.indice_sostenibilidad}/100 ·
+                  Créd.: {config.LIMITE_CREDITO.toLocaleString('en-US')} €
                 </div>
               </div>
             </div>
@@ -723,7 +844,7 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
               </div>
             )}
 
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-3">
               <label
                 htmlFor="pesca-input-barcos"
                 className="text-xs font-semibold text-[#334155]"
@@ -736,7 +857,7 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                   disabled={locked || barcosNum <= 0}
                   onClick={() => adjustBoats(-1)}
                   aria-label="Restar un barco"
-                  className="w-12 h-12 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-40 flex items-center justify-center text-[#0F172A] cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  className="w-13 h-13 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] active:scale-95 disabled:opacity-40 flex items-center justify-center text-[#0F172A] cursor-pointer disabled:cursor-not-allowed transition-all"
                 >
                   <Minus className="w-5 h-5" />
                 </button>
@@ -749,18 +870,44 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                   disabled={locked}
                   value={barcosInput}
                   onChange={(e) => setBarcosInput(e.target.value)}
-                  className="w-28 min-h-[52px] border border-[#CBD5E1] rounded-xl px-2 py-2 text-center text-2xl font-mono font-bold text-[#0F172A] tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
+                  className="w-28 min-h-[54px] border border-[#CBD5E1] rounded-xl px-2 py-2 text-center text-2xl font-mono font-bold text-[#0F172A] tabular-nums disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] focus:outline-none focus:border-[#0284C7]"
                 />
                 <button
                   type="button"
                   disabled={locked || barcosNum >= myTeam.max_barcos}
                   onClick={() => adjustBoats(1)}
                   aria-label="Sumar un barco"
-                  className="w-12 h-12 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-40 flex items-center justify-center text-[#0F172A] cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  className="w-13 h-13 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] active:scale-95 disabled:opacity-40 flex items-center justify-center text-[#0F172A] cursor-pointer disabled:cursor-not-allowed transition-all"
                 >
                   <Plus className="w-5 h-5" />
                 </button>
               </div>
+
+              {/* Quick preset pills for fast thumb selection on mobile */}
+              {quickPresets.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {quickPresets.map((n) => {
+                    const isSelected = barcosNum === n;
+                    const label =
+                      n === myTeam.max_barcos && n > 3 ? `Máx (${n})` : String(n);
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={locked}
+                        onClick={() => setBarcosInput(String(n))}
+                        className={`min-h-[38px] px-3.5 rounded-lg border text-xs font-mono font-semibold cursor-pointer disabled:opacity-40 transition-colors ${
+                          isSelected
+                            ? 'bg-[#0284C7] text-white border-[#0284C7]'
+                            : 'bg-[#F8FAFC] text-[#334155] border-[#E2E8F0] hover:bg-[#E2E8F0]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="text-xs font-mono text-[#475569] text-center tabular-nums">
@@ -790,57 +937,80 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
                 </>
               )}
             </div>
-
-            <button
-              type="submit"
-              disabled={locked}
-              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:cursor-not-allowed transition-colors"
-            >
-              <Send className="w-4 h-4" />
-              {myTeam.submitted
-                ? 'Actualizar decisión del mes'
-                : 'Confirmar barcos del mes'}
-            </button>
           </form>
         )}
 
-        {/* Last Month Summary */}
-        {roomState.lastMonth && (
-          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-sm text-xs text-[#334155] flex flex-col gap-1.5">
-            <div className="font-semibold text-[#0F172A]">
-              Último mes resuelto ({roomState.lastMonth.mes_nombre})
+        {/* Personal History Mini-Table */}
+        {roomState.monthHistory.length > 0 && myTeam && (
+          <section className="bg-white border border-[#E2E8F0] rounded-2xl p-4 shadow-sm">
+            <div className="text-xs font-semibold text-[#0F172A] mb-2">
+              Tu historial de meses
             </div>
-            <div className="font-mono tabular-nums text-[#475569]">
-              Barcos totales: {roomState.lastMonth.barcos_totales} · Captura
-              total: {fmtIntPesca(roomState.lastMonth.captura_total)} peces ·
-              Precio real: {fmtEurPesca(roomState.lastMonth.precio_pescado_real)}{' '}
-              €/ud
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs font-mono tabular-nums">
+                <thead>
+                  <tr className="text-[#64748B] border-b border-[#E2E8F0]">
+                    <th className="py-1.5 pr-2 text-left font-sans">Mes</th>
+                    <th className="py-1.5 px-2 text-center font-sans">Barcos</th>
+                    <th className="py-1.5 px-2 text-right font-sans">Captura</th>
+                    <th className="py-1.5 pl-2 text-right font-sans">Beneficio</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {roomState.monthHistory
+                    .slice()
+                    .reverse()
+                    .map((m) => {
+                      const eq = m.equipos.find(
+                        (e) => e.nombre === myTeam.nombre,
+                      );
+                      if (!eq) return null;
+                      return (
+                        <tr key={m.mes_idx}>
+                          <td className="py-1.5 pr-2 font-sans text-[#0F172A]">
+                            {m.mes_nombre.slice(0, 3)}
+                          </td>
+                          <td className="py-1.5 px-2 text-center text-[#334155]">
+                            {eq.barcos}
+                          </td>
+                          <td className="py-1.5 px-2 text-right text-[#334155]">
+                            {fmtIntPesca(eq.captura)}
+                          </td>
+                          <td
+                            className={`py-1.5 pl-2 text-right font-semibold ${
+                              eq.beneficio >= 0
+                                ? 'text-[#059669]'
+                                : 'text-[#DC2626]'
+                            }`}
+                          >
+                            {fmtSignedEurPesca(eq.beneficio, 0)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
             </div>
-            {myTeam?.last_month && (
-              <>
-                <div className="pt-2 mt-1 border-t border-[#E2E8F0] font-semibold text-[#0F172A] font-mono tabular-nums">
-                  Tus barcos: {myTeam.last_month.barcos_alquilados} · Captura:{' '}
-                  {fmtIntPesca(myTeam.last_month.captura_mes)} peces · Beneficio:{' '}
-                  <span
-                    className={
-                      myTeam.last_month.beneficio_mes >= 0
-                        ? 'text-[#059669]'
-                        : 'text-[#DC2626]'
-                    }
-                  >
-                    {fmtEurPesca(myTeam.last_month.beneficio_mes)} €
-                  </span>
-                </div>
-                {myTeam.last_month.feedback_line && (
-                  <p className="text-xs font-medium text-[#0284C7] pt-0.5">
-                    {myTeam.last_month.feedback_line}
-                  </p>
-                )}
-              </>
-            )}
           </section>
         )}
       </div>
+
+      {/* Sticky Bottom Submit Bar for effortless mobile thumb reach */}
+      {!isDebrief && myTeam && (
+        <div className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-[#E2E8F0] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex justify-center z-20">
+          <button
+            type="submit"
+            form="pesca-client-form"
+            disabled={locked}
+            className="w-full max-w-2xl min-h-[50px] inline-flex items-center justify-center gap-2 bg-[#0284C7] hover:bg-[#0369A1] disabled:bg-[#CBD5E1] disabled:text-[#64748B] text-white font-semibold py-3 rounded-xl text-sm cursor-pointer disabled:cursor-not-allowed transition-colors shadow-sm"
+          >
+            <Send className="w-4 h-4" />
+            {myTeam.submitted
+              ? `Actualizar decisión (${barcosNum} ${barcosNum === 1 ? 'barco' : 'barcos'})`
+              : `Confirmar ${barcosNum} ${barcosNum === 1 ? 'barco' : 'barcos'}`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

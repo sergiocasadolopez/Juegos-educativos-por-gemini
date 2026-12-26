@@ -6,14 +6,26 @@ import {
   Fish,
   FlaskConical,
   GraduationCap,
+  KeyRound,
+  ListOrdered,
   Monitor,
   Smartphone,
   SlidersHorizontal,
 } from 'lucide-react';
+import cardEscapeImg from './assets/images/card_escape_sim_1798289888946.jpg';
 import cardFishingImg from './assets/images/card_fishing_sim_1797894363059.jpg';
+import cardOrdenImg from './assets/images/card_orden_sim_1798286046482.jpg';
 import cardRealEstateImg from './assets/images/card_real_estate_sim_1797894363152.jpg';
 import cardRpgImg from './assets/images/card_rpg_sim_1798040292171.jpg';
+import { EscapeClient } from './components/escape/EscapeClient';
+import { EscapeEditor } from './components/escape/EscapeEditor';
+import { EscapeLocal } from './components/escape/EscapeLocal';
+import { EscapeServer } from './components/escape/EscapeServer';
 import { FishingSimulator } from './components/FishingSimulator';
+import { OrdenClient } from './components/orden/OrdenClient';
+import { OrdenEditor } from './components/orden/OrdenEditor';
+import { OrdenLocal } from './components/orden/OrdenLocal';
+import { OrdenServer } from './components/orden/OrdenServer';
 import { FishingClient } from './components/pesca/FishingClient';
 import { FishingServer } from './components/pesca/FishingServer';
 import { RealEstateClient } from './components/RealEstateClient';
@@ -35,7 +47,15 @@ type SimuladorActivo =
   | 'rol-editor'
   | 'rol-servidor'
   | 'rol-cliente'
-  | 'rol-test';
+  | 'rol-test'
+  | 'orden-servidor'
+  | 'orden-cliente'
+  | 'orden-editor'
+  | 'orden-local'
+  | 'escape-servidor'
+  | 'escape-cliente'
+  | 'escape-editor'
+  | 'escape-local';
 
 function getInitialMode(): SimuladorActivo {
   const params = new URLSearchParams(window.location.search);
@@ -46,6 +66,14 @@ function getInitialMode(): SimuladorActivo {
   if (modo === 'rol-servidor') return 'rol-servidor';
   if (modo === 'rol-editor') return 'rol-editor';
   if (modo === 'rol-test') return 'rol-test';
+  if (modo === 'orden-cliente') return 'orden-cliente';
+  if (modo === 'orden-servidor') return 'orden-servidor';
+  if (modo === 'orden-editor') return 'orden-editor';
+  if (modo === 'orden-local') return 'orden-local';
+  if (modo === 'escape-cliente') return 'escape-cliente';
+  if (modo === 'escape-servidor') return 'escape-servidor';
+  if (modo === 'escape-editor') return 'escape-editor';
+  if (modo === 'escape-local') return 'escape-local';
   if (modo === 'cliente' || params.has('sala')) return 'inmobiliario-cliente';
   if (modo === 'servidor') return 'inmobiliario-servidor';
   return 'menu';
@@ -56,6 +84,8 @@ export function App() {
   const [realEstateImgFailed, setRealEstateImgFailed] = useState(false);
   const [fishingImgFailed, setFishingImgFailed] = useState(false);
   const [rpgImgFailed, setRpgImgFailed] = useState(false);
+  const [ordenImgFailed, setOrdenImgFailed] = useState(false);
+  const [escapeImgFailed, setEscapeImgFailed] = useState(false);
 
   if (activo === 'inmobiliario-servidor') {
     return <RealEstateServer onBack={() => setActivo('menu')} />;
@@ -97,6 +127,44 @@ export function App() {
     return <RpgTestSandbox onBack={() => setActivo('menu')} />;
   }
 
+  if (activo === 'orden-servidor') {
+    return <OrdenServer onBack={() => setActivo('menu')} />;
+  }
+
+  if (activo === 'orden-cliente') {
+    return <OrdenClient onBack={() => setActivo('menu')} />;
+  }
+
+  if (activo === 'orden-editor') {
+    return <OrdenEditor onBack={() => setActivo('menu')} />;
+  }
+
+  if (activo === 'orden-local') {
+    return <OrdenLocal onBack={() => setActivo('menu')} />;
+  }
+
+  if (activo === 'escape-servidor') {
+    return (
+      <EscapeServer
+        onBack={() => setActivo('menu')}
+        onOpenEditor={() => setActivo('escape-editor')}
+      />
+    );
+  }
+
+  if (activo === 'escape-cliente') {
+    const sala = new URLSearchParams(window.location.search).get('sala') ?? '';
+    return <EscapeClient initialRoomCode={sala} onBack={() => setActivo('menu')} />;
+  }
+
+  if (activo === 'escape-editor') {
+    return <EscapeEditor onBack={() => setActivo('menu')} />;
+  }
+
+  if (activo === 'escape-local') {
+    return <EscapeLocal onBack={() => setActivo('menu')} />;
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
       {/* Top Bar */}
@@ -121,12 +189,13 @@ export function App() {
             Simuladores para clase
           </h1>
           <p className="text-base text-[#475569] mt-2.5 leading-relaxed">
-            Herramientas interactivas de economía, sostenibilidad y rol diseñadas
-            para proyector y dispositivos de alumnos.
+            Herramientas interactivas de economía, sostenibilidad, rol y
+            clasificación multiasignatura diseñadas para proyector y dispositivos
+            de alumnos.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           {/* Real Estate Card */}
           <article className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden flex flex-col">
             <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#059669]/15 via-[#E2E8F0]/40 to-[#0284C7]/15">
@@ -317,6 +386,151 @@ export function App() {
                     <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                     Probar app (Demo)
                   </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Línea de Orden y Conexiones Card */}
+          <article className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#4F46E5]/15 via-[#E2E8F0]/40 to-[#059669]/15">
+              {ordenImgFailed ? (
+                <div className="w-full h-full flex items-center justify-center text-[#4F46E5]">
+                  <ListOrdered className="w-12 h-12 opacity-70" />
+                </div>
+              ) : (
+                <img
+                  src={cardOrdenImg}
+                  alt="Ilustración de Línea de Orden y Conexiones con tarjetas de secuencia, categorías y arcos de causa y efecto"
+                  referrerPolicy="no-referrer"
+                  onError={() => setOrdenImgFailed(true)}
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+
+            <div className="p-6 flex-1 flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-medium text-[#4F46E5] mb-1.5">
+                  <ListOrdered className="w-3.5 h-3.5" />
+                  <span>Multiasignatura · JSON / CSV · Red de aula</span>
+                </div>
+                <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
+                  Línea de Orden y Conexiones
+                </h2>
+                <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                  Ordena secuencias, clasifica conceptos y conecta causa–efecto
+                  en vivo para Lengua, Mates, Inglés, Geografía, Historia,
+                  Física, Química y Filosofía, con superposición en el proyector.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    onClick={() => setActivo('orden-servidor')}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold py-2.5 px-2.5 rounded-xl cursor-pointer text-[13px] transition-colors whitespace-nowrap"
+                  >
+                    <Monitor className="w-4 h-4 shrink-0" />
+                    Profesor (Servidor)
+                  </button>
+                  <button
+                    onClick={() => setActivo('orden-cliente')}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold py-2.5 px-2.5 rounded-xl cursor-pointer text-[13px] transition-colors whitespace-nowrap"
+                  >
+                    <Smartphone className="w-4 h-4 shrink-0" />
+                    Alumno (Cliente)
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setActivo('orden-editor')}
+                    className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F8FAFC] text-[#334155] font-medium py-2 px-3 rounded-xl border border-[#E2E8F0] cursor-pointer text-xs transition-colors whitespace-nowrap"
+                  >
+                    <FileEdit className="w-3.5 h-3.5 shrink-0" />
+                    Creador (.json / .csv)
+                  </button>
+                  <button
+                    onClick={() => setActivo('orden-local')}
+                    className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#3730A3] font-semibold py-2 px-3 rounded-xl border border-[#C7D2FE] cursor-pointer text-xs transition-colors whitespace-nowrap"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                    Practicar (1 pantalla)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Sala de Escape (Escape Room Modular) Card */}
+          <article className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm overflow-hidden flex flex-col md:col-span-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 flex-1">
+              <div className="relative aspect-video md:aspect-auto w-full overflow-hidden bg-gradient-to-br from-[#0D9488]/20 via-[#E2E8F0]/40 to-[#0F172A]/15 min-h-[200px]">
+                {escapeImgFailed ? (
+                  <div className="w-full h-full flex items-center justify-center text-[#0D9488]">
+                    <KeyRound className="w-12 h-12 opacity-70" />
+                  </div>
+                ) : (
+                  <img
+                    src={cardEscapeImg}
+                    alt="Ilustración de Sala de Escape Modular con candados, engranajes y planos de aula"
+                    referrerPolicy="no-referrer"
+                    onError={() => setEscapeImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
+
+              <div className="p-6 flex-1 flex flex-col justify-between gap-6">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#0F766E] mb-1.5">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>4–8 candados · Progreso en vivo · Red de aula</span>
+                  </div>
+                  <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
+                    Sala de Escape (Escape Room)
+                  </h2>
+                  <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+                    Cadenas de candados de código numérico, palabra clave, secuencia
+                    y conexiones para cualquier asignatura. Cada equipo avanza a su
+                    ritmo con pistas penalizadas mientras sigues el mapa en el
+                    proyector y envías avisos en directo.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      onClick={() => setActivo('escape-servidor')}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-[#0F766E] hover:bg-[#115E59] text-white font-semibold py-2.5 px-2.5 rounded-xl cursor-pointer text-[13px] transition-colors whitespace-nowrap"
+                    >
+                      <Monitor className="w-4 h-4 shrink-0" />
+                      Profesor (Servidor)
+                    </button>
+                    <button
+                      onClick={() => setActivo('escape-cliente')}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-1.5 bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold py-2.5 px-2.5 rounded-xl cursor-pointer text-[13px] transition-colors whitespace-nowrap"
+                    >
+                      <Smartphone className="w-4 h-4 shrink-0" />
+                      Alumno (Cliente)
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      onClick={() => setActivo('escape-editor')}
+                      className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 bg-white hover:bg-[#F8FAFC] text-[#334155] font-medium py-2 px-3 rounded-xl border border-[#E2E8F0] cursor-pointer text-xs transition-colors whitespace-nowrap"
+                    >
+                      <FileEdit className="w-3.5 h-3.5 shrink-0" />
+                      Creador (.json)
+                    </button>
+                    <button
+                      onClick={() => setActivo('escape-local')}
+                      className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 bg-[#F0FDFA] hover:bg-[#CCFBF1] text-[#115E59] font-semibold py-2 px-3 rounded-xl border border-[#99F6E4] cursor-pointer text-xs transition-colors whitespace-nowrap"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                      Practicar (1 pantalla)
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

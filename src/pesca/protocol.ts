@@ -1,4 +1,9 @@
-export type PescaRoomPhase = 'lobby' | 'playing' | 'resolving' | 'finished';
+export type PescaRoomPhase =
+  | 'lobby'
+  | 'playing'
+  | 'resolving'
+  | 'debrief'
+  | 'finished';
 export type PescaResolvingReason = 'timeout' | 'all_submitted' | 'manual' | null;
 
 export interface PescaTimerDTO {
@@ -8,6 +13,7 @@ export interface PescaTimerDTO {
   locked: boolean;
   autoAdvance: boolean;
   autoResolveAllSubmitted: boolean;
+  pauseAfterMonth: boolean;
 }
 
 export interface PescaEcosystemDTO {
@@ -42,6 +48,41 @@ export interface PescaLastMonthTeamDTO {
   feedback_line: string;
 }
 
+export interface PescaMonthTeamRecord {
+  teamId: string;
+  nombre: string;
+  color: string;
+  barcos: number;
+  captura: number;
+  ingresos: number;
+  gastos: number;
+  sobrecoste: number;
+  intereses: number;
+  beneficio: number;
+  dinero_tras: number;
+  uso_rescate: boolean;
+  share_captura_pct: number;
+  presion_flota_ratio: number;
+}
+
+export interface PescaMonthHistoryRecord {
+  mes_idx: number;
+  mes_nombre: string;
+  barcos_totales: number;
+  captura_total: number;
+  precio_barco: number;
+  precio_pescado_estimado: number;
+  precio_pescado_real: number;
+  poblacion_antes: number;
+  poblacion_despues: number;
+  crecimiento_natural: number;
+  balance_biologico: number;
+  factor_allee: number;
+  alerta_ecologica: 'none' | 'aviso' | 'critica';
+  sostenible_mes: boolean;
+  equipos: PescaMonthTeamRecord[];
+}
+
 export interface PescaLastMonthSummaryDTO {
   mes_idx: number;
   mes_nombre: string;
@@ -58,12 +99,25 @@ export interface PescaLastMonthSummaryDTO {
   log_text: string;
 }
 
+export interface PescaTeamSustainabilityDTO {
+  beneficio_total: number;
+  rentabilidad_pct: number;
+  meses_sobrepesca: number;
+  meses_conservadores: number;
+  meses_en_rescate: number;
+  media_barcos: number;
+  cuota_captura_pct: number;
+  indice_sostenibilidad: number;
+  perfil_estrategia: 'Conservadora' | 'Equilibrada' | 'Extractiva';
+}
+
 export interface PescaTeamPublicDTO {
   id: string;
   nombre: string;
   color: string;
   connected: boolean;
   submitted: boolean;
+  restored_unclaimed: boolean;
   dinero: number;
   max_barcos: number;
   es_rescate: boolean;
@@ -71,6 +125,7 @@ export interface PescaTeamPublicDTO {
   total_barcos: number;
   historial_dinero: number[];
   last_month?: PescaLastMonthTeamDTO;
+  sostenibilidad: PescaTeamSustainabilityDTO;
 }
 
 export interface PescaRoomStateDTO {
@@ -82,6 +137,7 @@ export interface PescaRoomStateDTO {
   ecosystem: PescaEcosystemDTO | null;
   teams: PescaTeamPublicDTO[];
   lastMonth: PescaLastMonthSummaryDTO | null;
+  monthHistory: PescaMonthHistoryRecord[];
   ranking: PescaTeamPublicDTO[];
 }
 
@@ -95,6 +151,7 @@ export type PescaClientToServerMessage =
       durationSec?: number;
       autoAdvance?: boolean;
       autoResolveAllSubmitted?: boolean;
+      pauseAfterMonth?: boolean;
     }
   | {
       type: 'host:set_config';
@@ -104,6 +161,7 @@ export type PescaClientToServerMessage =
       durationSec?: number;
       autoAdvance?: boolean;
       autoResolveAllSubmitted?: boolean;
+      pauseAfterMonth?: boolean;
     }
   | {
       type: 'host:kick';
@@ -133,9 +191,30 @@ export type PescaClientToServerMessage =
       hostToken: string;
     }
   | {
+      type: 'host:next_month';
+      roomCode: string;
+      hostToken: string;
+    }
+  | {
       type: 'host:request_report';
       roomCode: string;
       hostToken: string;
+    }
+  | {
+      type: 'host:request_csv';
+      roomCode: string;
+      hostToken: string;
+    }
+  | {
+      type: 'host:request_save';
+      roomCode: string;
+      hostToken: string;
+    }
+  | {
+      type: 'host:load_save';
+      roomCode: string;
+      hostToken: string;
+      rawJson: string;
     }
   | {
       type: 'client:auto_resume';
@@ -200,6 +279,16 @@ export type PescaServerToClientMessage =
     }
   | {
       type: 'host:report';
+      filename: string;
+      content: string;
+    }
+  | {
+      type: 'host:csv';
+      filename: string;
+      content: string;
+    }
+  | {
+      type: 'host:save';
       filename: string;
       content: string;
     }

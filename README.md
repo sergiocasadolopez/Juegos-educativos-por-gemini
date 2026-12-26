@@ -1,36 +1,101 @@
 # Juegos Educativos
 
-Colección de simuladores económicos y de gestión orientados a entornos educativos (especialmente diseñados para dinámicas de aula en Secundaria / 4.º de ESO).
+Colección de simuladores económicos, de sostenibilidad y dinámicas de rol orientados a entornos educativos (especialmente diseñados para el aula en Secundaria / 4.º de ESO).
 
-El proyecto está implementado como una **aplicación web full-stack** en **React + TypeScript + Vite + Tailwind CSS** con un servidor **Express + WebSocket (`ws`)** que permite jugar tanto en modo local (una sola pantalla) como en **red local en tiempo real**, usando el ordenador del profesor como servidor para toda la clase.
+El proyecto está implementado como una **aplicación web full-stack** con **React + TypeScript + Vite + Tailwind CSS** y un servidor **Express + WebSocket (`ws`)**. Esto permite usar las actividades tanto en **una sola pantalla (modo local / demo)** como en **red local en tiempo real**, usando el ordenador del profesor como servidor para toda la clase.
 
 ---
 
-## Estado actual del proyecto (v1.0.0)
+## Aplicaciones incluidas
 
-- **Simulador de Mercado Inmobiliario**:
-  - **Profesor (Servidor)** en tiempo real:
-    - Creación de sala con código único de 4 caracteres y **código QR** con detección automática de la IP local (`/api/network-info`) para que los alumnos se unan en segundos.
-    - Lista en vivo de empresas conectadas, retirada de equipos y bloqueo de admisión al comenzar la partida.
-    - Temporizador sincronizado por el servidor con bloqueo automático al agotarse el tiempo y opción de **resolución automática en cuanto envíen todas las empresas activas**.
-    - Aviso visual urgente y **avisos sonoros en los últimos 10 segundos** y cierres de turno (con botón para silenciar).
-    - **Recuperación automática de sala tras recargar la pestaña** mediante cookies `HttpOnly` de sesión.
-    - Gráficas interactivas (IPC, rentabilidad neta, capital y pirámide demográfica), guardado JSON e **informe final `.txt` completo**.
-  - **Alumno (Cliente)** en tiempo real:
-    - Vista minimalista pensada para 4.º de ESO y dispositivos móviles (botones y campos táctiles cómodos).
-    - Unión mediante código QR, enlace directo o código de sala con elección de nombre único para la empresa.
-    - Resumen compartido del mercado, temporizador con alerta visual en los últimos 10 segundos, formulario exclusivo de su empresa y **una línea de retroalimentación al final de cada turno**.
-    - **Recuperación automática de su empresa** si recarga la pestaña por accidente.
-  - **Modo Local (1 pantalla)**: funcionamiento clásico para dirigir toda la partida desde un único ordenador.
-  - **Motor económico y demográfico refinado**:
-    - Corrección de la asimetría demográfica entre emancipación y liberación de viviendas (factor simétrico `0.8`) y cobertura neutra (`1.0`) cuando la demanda neta es cero.
-    - Competencia real por gamas (`Baja`, `Media`, `Alta`), sustitución parcial entre gamas adyacentes y techo realista de precios ante escasez extrema.
-    - Ligera prioridad comercial de la obra nueva frente al stock antiguo sin vender (`1.0` frente a `0.8`).
-    - IPC moderado y conectado a la actividad real del mercado.
-  - **Informe final `.txt` completo**: metadatos y reglas del simulador, clasificación final, resumen macroeconómico y estadístico (HHI, gamas, hitos), comparativa demográfica inicial vs. final, desglose por empresa, cronología turno a turno y dos bloques **CSV** (`CSV_MERCADO_TURNOS` y `CSV_EMPRESAS_TURNOS`) listos para análisis externo.
-  - Guardado y carga de partidas en formato JSON (compatible con partidas previas).
-- **Simulador de Ecosistema Pesquero**: funcional en modo web (12 meses, crecimiento logístico, efecto Allee, captura exponencial de Baranov, tres escenarios de dificultad, precios dinámicos de flota y pescado, línea de crédito, modo rescate y gráfica en tiempo real).
-- **Interfaz rediseñada**: estética moderna, clara y responsive en ambos simuladores y en el menú principal, manteniendo la vista del alumnado limpia y sin distracciones.
+| Aplicación | Modos disponibles | Red en aula (WebSocket) | Exportación / guardado |
+| :--- | :--- | :--- | :--- |
+| **Mercado Inmobiliario** | Profesor (Servidor), Alumno (Cliente), Local (1 pantalla) | `/ws` | Informe `.txt` (con bloques CSV) y partida `.json` |
+| **Ecosistema Pesquero** | Profesor (Servidor), Alumno (Cliente), Local (1 pantalla) | `/ws-pesca` | Resultados `.csv`, informe `.txt` y guardado/carga `.json` |
+| **Aventura de Rol** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`), Demo | `/ws-rpg` | Puntuaciones `.csv` (Excel), informe `.txt` e historias `.json` |
+| **Línea de Orden y Conexiones** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`/`.csv`), Local | `/ws-orden` | Resultados `.csv` (Excel), informe `.txt` y paquetes `.json`/`.csv` |
+| **Sala de Escape (Escape Room)** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`), Practicar | `/ws-escape` | Resultados `.csv` (Excel), informe `.txt` y paquetes `.json` |
+
+---
+
+## Detalle de cada aplicación
+
+### 1. Mercado Inmobiliario
+Simulación económica y demográfica de 20 turnos (100 años) centrada en oferta, demanda, gamas de vivienda y ciclos macroeconómicos.
+
+- **Profesor (Servidor)**:
+  - Crea una sala con código de 4 caracteres y **código QR** con detección automática de la IP local (`/api/network-info`).
+  - Gestiona empresas conectadas en vivo, retira equipos si es necesario y bloquea la admisión al comenzar.
+  - Temporizador sincronizado con bloqueo automático al agotarse el tiempo, opción de **resolución automática cuando envían todas las empresas** y avisos sonoros en los últimos 10 segundos.
+  - Gráficas interactivas (IPC, rentabilidad neta, capital y pirámide de población), guardado `.json` e **informe final `.txt`** con clasificación, indicadores (HHI, gamas, hitos) y bloques CSV (`CSV_MERCADO_TURNOS` y `CSV_EMPRESAS_TURNOS`).
+- **Alumno (Cliente)**:
+  - Interfaz pensada para móvil y portátil; acceso por QR, enlace directo o código de sala.
+  - Resumen compartido del mercado, envío privado de decisiones (`Baja`, `Media`, `Alta`) y una línea de retroalimentación al cierre de cada turno.
+  - Recuperación automática de su empresa si recarga la pestaña (cookies `HttpOnly`).
+- **Modo Local (1 pantalla)**: toda la partida desde un único ordenador.
+- **Motor económico y demográfico**: cohortes simétricas (factor `0.8`), competencia y sustitución parcial entre gamas, prioridad comercial de la obra nueva, IPC dinámico, préstamos y techo realista de precios ante escasez.
+
+### 2. Ecosistema Pesquero
+Simulación biológica y económica de 12 meses (Septiembre–Agosto) basada en crecimiento logístico, efecto Allee y captura exponencial de Baranov.
+
+- **Escenarios**: *Fácil (Mar Abundante)*, *Equilibrado (Estándar)* y *Difícil (Mar Frágil)*.
+- **Profesor (Servidor)**:
+  - Sala con código de 4 caracteres, **código QR**, selección de escenario, temporizador sincronizado, avisos sonoros y resolución automática al confirmar todas las flotas.
+  - **Pausa pedagógica entre meses** (activable/desactivable) para comentar los resultados en directo antes de abrir el siguiente mes.
+  - **Modo proyector de alto contraste** (recordado en el navegador) para facilitar la lectura desde el fondo del aula.
+  - Gráficas en vivo: **captura total frente a regeneración natural**, **beneficio acumulado frente a sostenibilidad** (con cuadrantes), **población confirmada** y **capital por flota**.
+  - Índice de sostenibilidad (0–100) con perfil de estrategia (*Conservadora*, *Equilibrada*, *Extractiva*) y **preguntas guía para el debate final**.
+  - Exportación en **`.csv`** (compatible con Excel), informe completo en **`.txt`** y **guardado/carga de partidas en `.json`** (permite retomar una clase guardada).
+- **Alumno (Cliente)**:
+  - Diseño optimizado para móvil: **botones rápidos de barcos** (`0`, `1`, `2`, `3`, `Máx`) y **barra inferior fija** para confirmar la decisión.
+  - Vista de espera durante la pausa pedagógica con el resumen de su mes, puntuación de sostenibilidad e **historial personal mes a mes**.
+  - Recuperación automática de la flota al recargar la pestaña y reconexión a asientos libres si se pierde la conexión.
+- **Modo Local (1 pantalla)**: gestión completa desde un único equipo con gráficas y controles clásicos.
+
+### 3. Aventura de Rol
+Dinámica cooperativa por equipos sobre historias ramificadas en formato `.json` (compatible con *Adventure Builder v1*).
+
+- **Profesor (Servidor)**:
+  - Carga una historia `.json` (con escenas, bifurcaciones, imágenes, retos/acertijos, finales y notas del profesor).
+  - Crea la sala con código de 4 caracteres y **código QR**; gestiona alumnos conectados, formación de equipos, modo de votación, temporizador y avisos sonoros.
+  - **Seguimiento en tiempo real sobre mapa interactivo**: ve en qué sala está cada equipo, su vida (PV), historial y progreso.
+  - Controles en vivo: pausa, añadir tiempo, mover equipos manualmente, ajustar PV y lanzar **penalizaciones por silencio** (5 minijuegos rápidos: *Caza de puntos*, *Orden rápido*, *Ojo al color*, *Encuentra el intruso* y *Pulso veloz*).
+  - Calcula puntuaciones automáticamente, guarda un **historial local en el navegador** y permite descargar resultados en **`.csv` (Excel)** e informe **`.txt`**.
+- **Alumno (Cliente)**:
+  - Elige sus preferencias de rol entre las clases públicas (**Caballero**, **Mago** y **Sanador**); el sistema también contempla el rol oculto **Pícaro**. Cada clase aporta bonificaciones y poderes propios (*Escudo de Hierro*, *Visión Rúnica*, *Plegaria Curativa*, *Sombra Sigilosa*, *Ganzúa Maestra*).
+  - Interfaz con **minimapa**, **chat interno de equipo**, votación de caminos, retos de aptitud y resolución de minijuegos de silencio si el profesor los activa.
+  - Recuperación automática de sesión si recarga el navegador.
+- **Creador de historias (`.json`)**: editor visual para crear, validar, reorganizar en cuadrícula o lienzo, importar y descargar aventuras `.json` con imágenes, trampas, retos y finales.
+- **Probar app (Demo)**: entorno de pruebas local con dos equipos simulados sobre una historia de ejemplo para experimentar la mecánica y la exportación de puntuaciones sin necesitar alumnos conectados.
+
+### 4. Línea de Orden y Conexiones
+Dinámica multiasignatura en tiempo real para **Lengua, Matemáticas, Inglés, Geografía, Historia, Física, Química y Filosofía** con cuatro mecánicas reutilizables: **Línea temporal real**, **Ordenar secuencia**, **Clasificar en categorías** y **Conectar pares (causa–efecto)**.
+
+- **Paquetes incluidos**: *Demo multiasignatura (4 mecánicas)*, *Historia y Geografía: Causas y Territorio*, *Física, Química y Matemáticas* y *Lengua, Inglés y Filosofía*.
+- **Línea temporal real**: elige un periodo (admite años `a. C.`) y lo divide en tramos iguales de como máximo 50 años, con opción de mostrar u ocultar fechas en directo. El alumnado coloca eventos tocando la línea, arrastrando o ajustando con `-5 / -1 / +1 / +5` antes de enviar; puntuación continua por cercanía con margen configurable (salvo cuando el evento coincide con una marca visible exacta).
+- **Profesor (Servidor)**:
+  - Sala con código de 4 caracteres, **código QR**, selección de paquete incluido o importación `.json`/`.csv`, temporizador sincronizado y cierre automático al responder todos los equipos.
+  - **Pausa pedagógica entre retos** y **modo proyector de alto contraste**.
+  - **Superposición de respuestas de la clase en vivo** (eje temporal con puntos y media, matriz de posiciones, matriz de categorías o barras de emparejamiento), detección automática del error más frecuente, pregunta guía para debatir y explicación final.
+  - Descarga de resultados en **`.csv` (Excel)**, informe **`.txt`** y paquete **`.json`**.
+- **Alumno (Cliente)**:
+  - Interfaz táctil para móvil y portátil (arrastrar o usar botones rápidos, desplegables y barra inferior fija para enviar).
+  - Comparación personal frente a la solución tras cada reto y clasificación final.
+- **Creador (`.json` / `.csv`) y modo local**: editor visual con validación en vivo, borrador automático en el navegador e importación/exportación para hojas de cálculo (Excel/Sheets), además de un modo de práctica en una sola pantalla.
+
+### 5. Sala de Escape (Escape Room Modular)
+Cadena de **4 a 8 candados** adaptables a cualquier asignatura (**código numérico o alfanumérico**, **palabra clave**, **secuencia en orden** y **conexiones/parejas**), donde cada equipo avanza a su propio ritmo.
+
+- **Paquetes incluidos**: *Laboratorio de Ciencias (Demo · 5 candados)*, *Archivo de Historia y Geografía (4 candados)* y *Cámara de Lengua, Inglés y Filosofía (4 candados)*.
+- **Profesor (Servidor)**:
+  - Sala con código de 4 caracteres, **código QR** con selector de IP local, **modo proyector de alto contraste** y temporizador sincronizado con pausa y ajuste (`+1 min`, `+5 min`).
+  - **Mapa de progreso en directo**: muestra para cada equipo el estado de cada candado, fallos, pistas usadas y penalizaciones acumuladas.
+  - Controles en vivo: **avisos instantáneos al aula**, envío de pista gratuita o desbloqueo manual del candado actual para equipos atascados, y panel desplegable de soluciones.
+  - Exportación al finalizar en **`.csv` (Excel)**, **informe `.txt`** y **paquete `.json`**.
+- **Alumno (Cliente)**:
+  - Diseño móvil con barra inferior fija para abrir el candado, teclado numérico integrado en candados de código, indicador de progreso por candado y confirmación antes de pedir una pista penalizada.
+  - Las soluciones y pistas no reveladas nunca se envían al navegador antes de tiempo; recuperación automática de sesión (`HttpOnly`).
+- **Creador (`.json`) y Practicar (1 pantalla)**: editor visual con validación en vivo, pistas con penalización configurable, imágenes opcionales, borrador automático en el navegador y modo local para probar sin red.
 
 ---
 
@@ -38,46 +103,113 @@ El proyecto está implementado como una **aplicación web full-stack** en **Reac
 
 ```text
 Juegos-educativos-por-gemini/
-├── index.html                        # Punto de entrada HTML y tipografías
-├── metadata.json                     # Metadatos de la aplicación
-├── package.json                      # Dependencias y scripts npm (v1.0.0)
-├── server.ts                         # Servidor Express + WebSocket (puerto 3000)
-├── tsconfig.json                     # Configuración TypeScript (frontend)
-├── vite.config.ts                    # Configuración de Vite y Tailwind CSS
-├── CHANGELOG.md                      # Notas de la primera release (v1.0.0)
-├── LICENSE
-├── README.md
+├── index.html                          # Punto de entrada HTML y tipografías
+├── metadata.json                       # Nombre y descripción de la aplicación
+├── package.json                        # Dependencias y scripts npm
+├── server.ts                           # Servidor Express + WebSockets (puerto 3000)
+├── tsconfig.json                       # Configuración de TypeScript
+├── vite.config.ts                      # Configuración de Vite y Tailwind CSS
+├── CHANGELOG.md                        # Historial de versiones
+├── LICENSE                             # Licencia AGPL-3.0
+├── README.md                           # Esta guía
 └── src/
-    ├── App.tsx                       # Menú principal y selección de modo
-    ├── index.css                     # Estilos globales (Tailwind v4)
-    ├── main.tsx                      # Arranque de React
-    ├── assets/images/                # Ilustraciones de portada de los simuladores
+    ├── App.tsx                         # Menú principal y rutas por parámetro ?modo=
+    ├── index.css                       # Estilos globales (Tailwind v4)
+    ├── main.tsx                        # Arranque de React
+    ├── assets/images/                  # Ilustraciones de portada de cada app
     ├── components/
-    │   ├── RealEstateServer.tsx      # Vista Profesor (Servidor / proyector + QR)
-    │   ├── RealEstateClient.tsx      # Vista Alumno (Cliente / móvil o portátil)
-    │   ├── RealEstateSimulator.tsx   # Vista Local (1 pantalla)
-    │   ├── RealEstateCharts.tsx      # Gráficas IPC, rentabilidad, capital y pirámide
-    │   └── FishingSimulator.tsx      # Simulador de Ecosistema Pesquero
-    ├── inmobiliario/
-    │   ├── config.ts                 # Parámetros macroeconómicos y demográficos
-    │   ├── simulador.ts              # Motor económico, demografía, JSON e informe TXT
-    │   ├── protocol.ts               # Tipos compartidos del protocolo WebSocket
-    │   ├── audioChime.ts             # Avisos sonoros con Web Audio API
-    │   └── useClassroomSocket.ts     # Hook de conexión WebSocket con reconexión
-    └── pesca/
-        ├── config.ts                 # Parámetros biológicos y económicos
-        └── simulador.ts              # Motor del Simulador de Pesca
+    │   ├── RealEstateServer.tsx        # Inmobiliario · Vista Profesor
+    │   ├── RealEstateClient.tsx        # Inmobiliario · Vista Alumno
+    │   ├── RealEstateSimulator.tsx     # Inmobiliario · Modo Local (1 pantalla)
+    │   ├── RealEstateCharts.tsx        # Inmobiliario · Gráficas
+    │   ├── FishingSimulator.tsx        # Pesca · Modo Local (1 pantalla)
+    │   ├── pesca/
+    │   │   ├── FishingServer.tsx       # Pesca · Vista Profesor (proyector + pausa)
+    │   │   ├── FishingClient.tsx       # Pesca · Vista Alumno (móvil)
+    │   │   └── FishingCharts.tsx       # Pesca · Gráficas y modo proyector
+    │   └── rol/
+    │       ├── RpgServer.tsx           # Rol · Vista Profesor
+    │       ├── RpgClient.tsx           # Rol · Vista Alumno
+    │       ├── RpgStoryEditor.tsx      # Rol · Creador de historias (.json)
+    │       ├── RpgTestSandbox.tsx      # Rol · Modo Demo (prueba local)
+    │       ├── StoryGridMap.tsx        # Mapa en cuadrícula
+    │       ├── StoryMapCanvas.tsx      # Lienzo interactivo de escenas
+    │       ├── StudentMiniMap.tsx      # Minimapa para alumnos
+    │       ├── TeamChatPanel.tsx       # Chat interno del equipo
+    │       ├── SilencePenaltyGame.tsx  # Minijuegos de penalización por silencio
+    │       ├── SessionTimerBadge.tsx   # Indicador de temporizador
+    │       └── SoundToggleButton.tsx   # Botón de sonido
+    │   └── orden/
+    │       ├── OrdenServer.tsx         # Orden · Vista Profesor (proyector + superposición)
+    │       ├── OrdenClient.tsx         # Orden · Vista Alumno (móvil)
+    │       ├── OrdenEditor.tsx         # Orden · Creador (.json / .csv)
+    │       ├── OrdenLocal.tsx          # Orden · Práctica en 1 pantalla
+    │       ├── OrdenMechanics.tsx      # Tableros interactivos (ordenar, clasificar, conectar)
+    │       ├── OrdenTimelineBoard.tsx  # Línea temporal real interactiva, vista previa y overlay
+    │       └── OrdenOverlayView.tsx    # Superposición de la clase por mecánica
+    │   └── escape/
+    │       ├── EscapeServer.tsx        # Escape · Vista Profesor (QR, proyector, matriz y avisos)
+    │       ├── EscapeClient.tsx        # Escape · Vista Alumno (móvil, pistas y candados)
+    │       ├── EscapeLockBoard.tsx     # Tablero interactivo de candados (código, palabra, orden, parejas)
+    │       ├── EscapeEditor.tsx        # Escape · Creador visual (.json)
+    │       └── EscapeLocal.tsx         # Escape · Práctica en 1 pantalla
+    ├── inmobiliario/                   # Lógica, protocolo, socket y tests de Inmobiliario
+    │   ├── audioChime.ts
+    │   ├── config.ts
+    │   ├── protocol.ts
+    │   ├── simulador.ts
+    │   ├── useClassroomSocket.ts
+    │   └── inmobiliario.test.ts
+    ├── pesca/                          # Lógica, servidor, socket y tests de Pesca
+    │   ├── config.ts
+    │   ├── pescaLogic.ts
+    │   ├── pescaSocket.ts
+    │   ├── protocol.ts
+    │   ├── serverPesca.ts
+    │   ├── simulador.ts
+    │   └── pesca.test.ts
+    └── rol/                            # Lógica, servidor, editor, scoring y tests de Rol
+        ├── challengeTemplates.ts
+        ├── classes.ts
+        ├── demoTestStory.ts
+        ├── gameEngine.ts
+        ├── protocol.ts
+        ├── rpgSocket.ts
+        ├── scoring.ts
+        ├── serverRpg.ts
+        ├── sessionExtras.ts
+        ├── silenceGames.ts
+        ├── soundEngine.ts
+        ├── storyFormat.ts
+        ├── teamBuilder.ts
+        └── rol.test.ts
+    └── orden/                          # Lógica, paquetes, servidor y tests de Línea de Orden
+        ├── defaultPacks.ts
+        ├── ordenLogic.ts
+        ├── ordenSocket.ts
+        ├── packFormat.ts
+        ├── protocol.ts
+        ├── serverOrden.ts
+        └── orden.test.ts
+    └── escape/                         # Lógica, paquetes, servidor y tests de Sala de Escape
+        ├── defaultPacks.ts
+        ├── escapeLogic.ts
+        ├── escapeSocket.ts
+        ├── packFormat.ts
+        ├── protocol.ts
+        ├── serverEscape.ts
+        └── escape.test.ts
 ```
 
 ---
 
-## Requisitos
+## Requisitos previos
 
 - **Node.js 20 o superior** (recomendado **Node.js 22 LTS**).
-- **npm** (incluido con Node.js).
-- Un navegador web actualizado (Chrome, Edge, Firefox o Safari) tanto en el ordenador del profesor como en los dispositivos de los alumnos.
+- **npm** (viene instalado junto con Node.js).
+- Navegador web actualizado (Chrome, Edge, Firefox o Safari).
 
-Para comprobar que tienes Node.js y npm instalados:
+Verifica tu instalación ejecutando en una terminal:
 
 ```bash
 node -v
@@ -86,66 +218,99 @@ npm -v
 
 ---
 
-## Instalación y ejecución en un equipo
+## Instalación paso a paso
 
-1. Clona o descarga el repositorio y entra en la carpeta del proyecto:
+1. **Descarga o clona el repositorio:**
 
-```bash
-git clone https://github.com/sergiocasadolopez/Juegos-educativos-por-gemini.git
-cd Juegos-educativos-por-gemini
-```
+   ```bash
+   git clone https://github.com/sergiocasadolopez/Juegos-educativos-por-gemini.git
+   ```
 
-2. Instala las dependencias:
+2. **Entra en la carpeta del proyecto:**
 
-```bash
-npm install
-```
+   ```bash
+   cd Juegos-educativos-por-gemini
+   ```
 
-3. Arranca la aplicación:
+3. **Instala las dependencias (solo hace falta la primera vez o tras actualizar el proyecto):**
 
-### Opción A — Modo desarrollo (rápido para probar)
+   ```bash
+   npm install
+   ```
+
+---
+
+## Cómo ejecutar el proyecto
+
+### Opción 1 — Modo desarrollo (más rápido para probar)
+
+Un solo comando levanta el servidor web y los WebSockets de las tres aplicaciones:
+
 ```bash
 npm run dev
 ```
 
-### Opción B — Modo producción (recomendado para clase)
-Primero compila el frontend:
+Cuando veas el mensaje `Server listening on http://0.0.0.0:3000`, abre tu navegador en:
+
+```text
+http://localhost:3000
+```
+
+---
+
+### Opción 2 — Modo producción (recomendado para dar clase)
+
+Es más ligero y estable para conectar muchos dispositivos a la vez.
+
+**Paso 1: compila la interfaz** (hazlo la primera vez y siempre que actualices el código):
+
 ```bash
 npm run build
 ```
 
-Después inicia el servidor:
+**Paso 2: arranca el servidor** según tu sistema operativo:
 
 - **Linux / macOS:**
+
   ```bash
   NODE_ENV=production npm start
   ```
+
 - **Windows (PowerShell):**
+
   ```powershell
   $env:NODE_ENV="production"; npm start
   ```
-- **Windows (CMD):**
+
+- **Windows (CMD / Símbolo del sistema):**
+
   ```cmd
-  set NODE_ENV=production&& npm start
+  set NODE_ENV=production && npm start
   ```
 
-El servidor quedará escuchando en todas las interfaces de red (`0.0.0.0`) en el **puerto `3000`**:
+> **Para detener el servidor:** pulsa `Ctrl + C` en la terminal donde se esté ejecutando.
 
-- En el propio equipo: `http://localhost:3000`
-- Comprobación rápida de estado: `http://localhost:3000/api/health`
-- Detección de IPs de red local: `http://localhost:3000/api/network-info`
+### Comprobación rápida de que el servidor está activo
+
+Con el servidor encendido, estas direcciones te permiten verificar el estado:
+
+- Menú principal: `http://localhost:3000`
+- Estado del servidor: `http://localhost:3000/api/health`
+- IPs de red local detectadas: `http://localhost:3000/api/network-info`
+
+> **Nota sobre `npm run preview`:** ese comando solo sirve la interfaz estática sin el servidor Express ni los WebSockets. Para usar los modos Profesor/Alumno en red usa siempre **Opción 1 (`npm run dev`)** u **Opción 2 (`npm run build` + `npm start`)**.
 
 ---
 
 ## Cómo usar el ordenador del profesor como servidor en el aula
 
-Para que los alumnos se conecten desde sus portátiles, Chromebooks, tablets o móviles y jueguen en tiempo real al **Simulador de Mercado Inmobiliario**, **todos los dispositivos deben estar conectados a la misma red local (Wi-Fi o cable del centro)**.
+Todos los dispositivos (ordenador del profesor y portátiles, Chromebooks, tablets o móviles de los alumnos) deben estar conectados a la **misma red local (Wi-Fi o cable del centro)**.
 
-### 1. Arranca el servidor en el ordenador del profesor
-Ejecuta el proyecto en modo producción (recomendado) o con `npm run dev`. Deja la ventana de la terminal abierta durante toda la sesión.
+### 1. Arranca el servidor y deja la terminal abierta
+Usa `npm run build` + `npm start` en producción (recomendado) o `npm run dev`.
 
-### 2. Permite el puerto `3000` (TCP) en el firewall
-Si los alumnos no pueden abrir la página desde sus dispositivos, permite el tráfico entrante en el puerto **3000/TCP** (solo en redes privadas/del aula):
+### 2. Permite el puerto `3000/TCP` en el firewall (si hace falta)
+Si los alumnos no pueden entrar desde sus dispositivos, autoriza el tráfico entrante en el puerto `3000/TCP` (solo en red privada/aula):
 
 - **Windows (PowerShell como administrador):**
   ```powershell
@@ -155,59 +320,80 @@ Si los alumnos no pueden abrir la página desde sus dispositivos, permite el tr�
   ```bash
   sudo ufw allow 3000/tcp
   ```
-- **macOS:** si aparece el aviso al iniciar Node.js, pulsa **Permitir** conexiones entrantes.
+- **macOS:** pulsa **Permitir** si aparece el aviso de conexiones entrantes al iniciar Node.js.
 
-### 3. Crea la sala desde el equipo del profesor
-1. Abre `http://localhost:3000` en el navegador del profesor (y proyéctalo en la pizarra).
-2. Pulsa **«Profesor (Servidor)»**.
-3. Se creará automáticamente una sala con un **código de 4 caracteres** (por ejemplo, `K7MP`) y un **código QR** que ya apunta a la IP local detectada automáticamente (si el equipo tiene varias interfaces de red, puedes elegir la correcta en la propia pantalla).
-4. Configura si lo deseas la **duración por turno** (por defecto 3 minutos), la opción de **bloquear y avanzar al agotarse el tiempo**, la **resolución automática cuando todas las empresas activas envíen** y el botón de **avisos sonoros**.
+### 3. Crea la sala desde el navegador del profesor
+Abre `http://localhost:3000` (proyéctalo en la pizarra) y entra en **«Profesor (Servidor)»** de la actividad que quieras lanzar. Se generará un **código de 4 caracteres** y un **código QR** apuntando a la IP local detectada.
 
-### 4. Conecta a los alumnos (Modo Alumno)
-Los alumnos pueden entrar de tres formas:
+### 4. Acceso directo por URL (opcional)
 
-1. **Escaneando el QR** proyectado en la pizarra.
-2. **Con el enlace directo** copiado desde la pantalla del profesor:
-   ```text
-   http://<IP-DEL-PROFESOR>:3000/?modo=cliente&sala=<CODIGO>
-   ```
-3. **Manualmente:** abrir `http://<IP-DEL-PROFESOR>:3000`, pulsar **«Alumno (Cliente)»**, introducir el **código de sala** y elegir un **nombre único** para su empresa.
+También puedes abrir cualquier modo directamente usando el parámetro `?modo=` en la dirección:
 
-### 5. Desarrollo de la partida y cierre
-1. Según se conectan los grupos, sus empresas aparecen en tiempo real en la pantalla del profesor (puedes retirar alguna si hace falta antes de empezar).
-2. Cuando toda la clase esté lista, pulsa **«Bloquear sala y comenzar»**. Desde ese momento no podrá unirse ninguna empresa nueva.
-3. En cada turno, tanto el servidor como los clientes muestran el mismo resumen general del mercado y el temporizador sincronizado. Los alumnos solo ven y envían los datos (`Baja`, `Media`, `Alta`) de su propia empresa; sus decisiones permanecen ocultas para el resto hasta que se resuelve el turno.
-4. En los **últimos 10 segundos** aparece un aviso visual (y avisos sonoros en el proyector si el sonido está activado). El turno se resuelve automáticamente cuando se agota el tiempo o cuando todas las empresas activas han confirmado su decisión (según la configuración).
-5. Tras cada turno resuelto, cada equipo ve una única línea de retroalimentación sobre su resultado.
-6. Al terminar la simulación (20 turnos o quiebra de todas las empresas), descarga desde la pantalla del profesor el **Informe final (`.txt`)** y/o la **Partida (`.json`)**.
+| Actividad | Vista Profesor | Vista Alumno (enlace con sala) | Otros modos |
+| :--- | :--- | :--- | :--- |
+| **Mercado Inmobiliario** | `/?modo=servidor` | `/?modo=cliente&sala=ABCD` | Modo local desde el menú |
+| **Ecosistema Pesquero** | `/?modo=pesca-servidor` | `/?modo=pesca-cliente&sala=ABCD` | Modo local desde el menú |
+| **Aventura de Rol** | `/?modo=rol-servidor` | `/?modo=rol-cliente&sala=ABCD` | `/?modo=rol-editor` · `/?modo=rol-test` |
+| **Línea de Orden y Conexiones** | `/?modo=orden-servidor` | `/?modo=orden-cliente&sala=ABCD` | `/?modo=orden-editor` · `/?modo=orden-local` |
+| **Sala de Escape (Escape Room)** | `/?modo=escape-servidor` | `/?modo=escape-cliente&sala=ABCD` | `/?modo=escape-editor` · `/?modo=escape-local` |
+
+Sustituye `localhost` por la **IP del ordenador del profesor** (por ejemplo `http://192.168.1.25:3000/?modo=pesca-cliente&sala=ABCD`) y `ABCD` por el código de la sala.
 
 ---
 
-## Notas y solución de problemas
+## Solución de problemas
 
-- **Los alumnos no cargan la página:** comprueba que están en la misma red Wi-Fi/LAN, que la URL usa `http://` (no `https://`), que el firewall permite el puerto `3000/TCP` y que el punto de acceso Wi-Fi no tiene activado el *aislamiento de clientes* (AP isolation).
-- **Si el ordenador tiene varias IPs (VPN, adaptadores virtuales, etc.):** selecciona la IP correcta de la red del aula debajo del botón de copiar enlace en la sala de espera; el QR se actualiza al instante.
-- **Recuperación si se recarga una pestaña:** tanto el profesor como los alumnos recuperan automáticamente su sala y su empresa gracias a cookies de sesión `HttpOnly` gestionadas por el servidor.
-- **Estado en memoria:** las salas en tiempo real viven en la memoria del servidor mientras esté encendido. Si reinicias el proceso de Node.js, las salas activas se pierden; utiliza el botón **Guardar** en el modo Profesor si quieres conservar una copia `.json`.
-- **Reconexión de alumnos:** si un alumno pierde momentáneamente el Wi-Fi, su navegador intenta reconectarse automáticamente y recuperar su empresa aunque la admisión ya esté cerrada.
+- **Los alumnos no cargan la página:**
+  - Comprueba que todos están en la misma red Wi-Fi/LAN.
+  - Asegúrate de usar `http://` (no `https://`).
+  - Revisa que el puerto `3000/TCP` esté permitido en el firewall del profesor.
+  - Comprueba que la Wi-Fi del centro no tenga activo el *aislamiento de clientes* (AP isolation).
+- **El código QR apunta a una IP equivocada (VPN, VirtualBox, Docker, etc.):**
+  - Elige la IP correcta de la red del aula en el selector disponible debajo del botón de copiar enlace en la sala de espera; el QR se actualiza automáticamente.
+- **Un alumno recarga la pestaña o pierde el Wi-Fi:**
+  - Las tres aplicaciones gestionan cookies de sesión `HttpOnly` y reconexión automática para recuperar su sala y equipo.
+  - En Ecosistema Pesquero, un asiento desconectado también puede retomarse escribiendo el mismo nombre exacto del equipo.
+- **Las salas se guardan en memoria:**
+  - Si apagas o reinicias el servidor, las salas activas se cierran. Utiliza los botones **Guardar (`.json`)** en Mercado Inmobiliario o Ecosistema Pesquero, y **CSV / TXT** al finalizar en las tres actividades para conservar los datos.
+- **El puerto `3000` ya está en uso:**
+  - Cierra la otra terminal o proceso de Node.js que esté usando el puerto `3000` y vuelve a arrancar el servidor.
 
 ---
 
-## Scripts disponibles
+## Scripts y comprobaciones disponibles
 
-| Comando | Descripción |
+| Comando | Para qué sirve |
 | :--- | :--- |
-| `npm run dev` | Inicia el servidor Express + WebSocket + Vite en modo desarrollo (puerto `3000`). |
-| `npm run build` | Compila el frontend en la carpeta `dist/`. |
-| `npm start` | Arranca el servidor con `node --import tsx server.ts` (usar con `NODE_ENV=production` tras `npm run build`). |
-| `npm run lint` | Comprueba los tipos de TypeScript (`tsc --noEmit`). |
+| `npm run dev` | Inicia el servidor completo (Express + WebSockets + Vite) en modo desarrollo en el puerto `3000`. |
+| `npm run build` | Compila el frontend listo para producción en la carpeta `dist/`. |
+| `npm start` | Arranca el servidor Node.js con `tsx` (en producción, usar junto con `NODE_ENV=production`). |
+| `npm run lint` | Comprueba errores de tipos de TypeScript (`tsc --noEmit`). |
+| `npm run preview` | Sirve solo el frontend compilado (sin WebSockets ni backend). |
+| `npx tsx --test src/inmobiliario/inmobiliario.test.ts src/pesca/pesca.test.ts src/rol/rol.test.ts src/orden/orden.test.ts src/escape/escape.test.ts` | Ejecuta las 47 pruebas unitarias de la lógica de las cinco aplicaciones. |
+| `npx tsx --test --experimental-test-coverage src/inmobiliario/inmobiliario.test.ts src/pesca/pesca.test.ts src/rol/rol.test.ts src/orden/orden.test.ts src/escape/escape.test.ts` | Ejecuta las pruebas unitarias mostrando el informe de cobertura de código. |
+
+---
+
+## Pruebas unitarias y cobertura
+
+Las cinco aplicaciones cuentan con pruebas unitarias en `node:test` ejecutadas mediante `tsx` (sin dependencias extra):
+
+- **`src/inmobiliario/inmobiliario.test.ts`** (7 tests): configuración, reparto entero, préstamos, eventos macroeconómicos, impuesto de lujo, IPC, demografía, quiebra, informes, serialización `.json` y avisos sonoros.
+- **`src/pesca/pesca.test.ts`** (12 tests): formateadores, validación de flotas, modo rescate, recargos/intereses, simulación mensual, efecto Allee, sostenibilidad, CSV, informe TXT, preguntas de debate y guardado/carga `.json`.
+- **`src/rol/rol.test.ts`** (13 tests): catálogo de clases, formación equilibrada de equipos, validación y normalización de historias `.json`, motor de juego (poderes, trampas, votos, retos, minijuegos de silencio), chat, sonido, niebla de guerra, temporizador y exportación/historial de puntuaciones.
+- **`src/orden/orden.test.ts`** (9 tests): paquetes incluidos multiasignatura, validación y conversión `.json`/`.csv` (incluyendo CSV previo retrocompatible), mezcla determinista, línea temporal real (tramos ≤ 50 años, regla de marca exacta, puntuación continua), superposición de respuestas, detección de errores comunes y exportación CSV/TXT.
+- **`src/escape/escape.test.ts`** (6 tests): paquetes incluidos de ciencias/humanidades, formateo y normalización, validación de los 4 tipos de candado, ocultación de soluciones y pistas no reveladas al alumno, validación/serialización `.json`, puntuación, ranking, estadísticas por candado y exportación CSV/TXT.
+
+Resultado verificado (**47/47 tests superados**, `npm run lint` sin errores).
+
+> **Alcance:** estas pruebas cubren la lógica pura, los motores de simulación, las validaciones, las exportaciones y los módulos auxiliares. Los componentes visuales de React (`src/components/**`), el servidor Express (`server.ts`) y la comunicación WebSocket en vivo no están incluidos en la cobertura de `node:test`.
 
 ---
 
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 (AGPL-3.0)**. Consulta el archivo `LICENSE` para más detalles.
+Este proyecto se distribuye bajo la licencia **GNU Affero General Public License v3.0 (AGPL-3.0)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.
 
 ## Releases
 
-Todavía no hay releases publicadas en este repositorio. Cuando se publique la primera versión (`v1.0.0`), aparecerá en la pestaña **Releases** de este proyecto en GitHub.
+Cuando se publiquen versiones del proyecto, aparecerán en la pestaña **Releases** del repositorio en GitHub.

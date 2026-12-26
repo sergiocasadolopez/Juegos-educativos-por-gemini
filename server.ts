@@ -25,6 +25,8 @@ import {
   type RegistroTurno,
   SimuladorInmobiliario,
 } from './src/inmobiliario/simulador.ts';
+import { attachEscapeRoutes } from './src/escape/serverEscape.ts';
+import { attachOrdenRoutes } from './src/orden/serverOrden.ts';
 import { attachPescaRoutes } from './src/pesca/serverPesca.ts';
 import { attachRpgRoutes } from './src/rol/serverRpg.ts';
 
@@ -1102,6 +1104,8 @@ async function startServer(): Promise<void> {
 
   const pescaWss = attachPescaRoutes(app, isOriginAllowed);
   const rpgWss = attachRpgRoutes(app, isOriginAllowed);
+  const ordenWss = attachOrdenRoutes(app, isOriginAllowed);
+  const escapeWss = attachEscapeRoutes(app, isOriginAllowed);
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({
@@ -1134,6 +1138,14 @@ async function startServer(): Promise<void> {
     } else if (pathname === '/ws-rpg') {
       rpgWss.handleUpgrade(req, socket, head, (ws) => {
         rpgWss.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws-orden') {
+      ordenWss.handleUpgrade(req, socket, head, (ws) => {
+        ordenWss.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws-escape') {
+      escapeWss.handleUpgrade(req, socket, head, (ws) => {
+        escapeWss.emit('connection', ws, req);
       });
     } else {
       socket.destroy();

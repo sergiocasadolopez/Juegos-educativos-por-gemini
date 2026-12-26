@@ -3,12 +3,16 @@ import type { Express, Request, Response } from 'express';
 import { WebSocket, WebSocketServer } from 'ws';
 import * as config from './config.ts';
 import {
+  computeSustainabilityMetrics,
   computeTeamFeedback,
   fmtEurPesca,
+  generatePescaCsv,
   generatePescaReport,
   getEcosystemStatus,
+  parseAndValidatePescaSave,
   PESCA_DEFAULT_TIMER_SEC,
   PESCA_TEAM_COLORS,
+  serializePescaSave,
   validateBoatDecision,
 } from './pescaLogic.ts';
 import type {
@@ -16,6 +20,8 @@ import type {
   PescaEcosystemDTO,
   PescaLastMonthSummaryDTO,
   PescaLastMonthTeamDTO,
+  PescaMonthHistoryRecord,
+  PescaMonthTeamRecord,
   PescaResolvingReason,
   PescaRoomPhase,
   PescaRoomStateDTO,
@@ -42,6 +48,7 @@ interface LobbyTeam {
   socket: WebSocket | null;
   draftBoats: number;
   submitted: boolean;
+  restoredUnclaimed: boolean;
   totalCaptura: number;
   totalBarcos: number;
   historialDinero: number[];
@@ -63,9 +70,11 @@ interface PescaRoom {
   locked: boolean;
   autoAdvance: boolean;
   autoResolveAllSubmitted: boolean;
+  pauseAfterMonth: boolean;
   resolvingTimeout: NodeJS.Timeout | null;
   lastActivity: number;
   lastMonthSummary: PescaLastMonthSummaryDTO | null;
+  monthHistory: PescaMonthHistoryRecord[];
   historyLogs: string[];
 }
 
@@ -202,6 +211,7 @@ function buildTimerDTO(room: PescaRoom): PescaTimerDTO {
     locked: room.locked,
     autoAdvance: room.autoAdvance,
     autoResolveAllSubmitted: room.autoResolveAllSubmitted,
+    pauseAfterMonth: room.pauseAfterMonth,
   };
 }
 
@@ -250,6 +260,7 @@ function buildTeamPublicDTOs(room: PescaRoom): PescaTeamPublicDTO[] {
     if (sim && emp && !finished) {
       [maxBarcos, esRescate] = sim.obtenerMaxBarcos(emp, precioBarco);
     }
+    const dinero = emp?.dinero ?? config.PRESUPUESTO_INICIAL;
 
     return {
       id: t.id,
@@ -257,13 +268,19 @@ function buildTeamPublicDTOs(room: PescaRoom): PescaTeamPublicDTO[] {
       color: t.color,
       connected: Boolean(t.socket && t.socket.readyState === WebSocket.OPEN),
       submitted: t.submitted,
-      dinero: emp?.dinero ?? config.PRESUPUESTO_INICIAL,
+      restored_unclaimed: t.restoredUnclaimed,
+      dinero,
       max_barcos: maxBarcos,
       es_rescate: esRescate,
       total_captura: t.totalCaptura,
       total_barcos: t.totalBarcos,
       historial_dinero: [...t.historialDinero],
       last_month: t.lastMonth ?? undefined,
+      sostenibilidad: computeSustainabilityMetrics(
+        t.nombre,
+        dinero,
+        room.monthHistory,
+      ),
     };
   });
 }
@@ -281,6 +298,7 @@ function buildRoomStateDTO(room: PescaRoom): PescaRoomStateDTO {
     ecosystem: buildEcosystemDTO(room),
     teams,
     lastMonth: room.lastMonthSummary,
+    monthHistory: room.monthHistory,
     ranking,
   };
 }
@@ -299,7 +317,14 @@ function resolveMonth(room: PescaRoom): void {
     room.resolvingTimeout = null;
   }
   const sim = room.simulador;
-  if (!sim || room.phase === 'lobby' || room.phase === 'finished') return;
+  if (
+    !sim ||
+    room.phase === 'lobby' ||
+    room.phase === 'debrief' ||
+    room.phase === 'finished'
+  ) {
+    return;
+  }
   if (sim.mes_idx >= sim.meses.length) return;
 
   const prevMesIdx = sim.mes_idx;
@@ -347,6 +372,8 @@ function resolveMonth(room: PescaRoom): void {
   const fullLog = `${logBase}\n${logRanking}`;
   room.historyLogs.push(fullLog);
 
+  const equiposHistory: PescaMonthTeamRecord[] = [];
+
   for (const t of room.teams) {
     const emp = sim.empresas.find((e) => e.nombre === t.nombre);
     if (!emp) continue;
@@ -364,9 +391,49 @@ function resolveMonth(room: PescaRoom): void {
       uso_rescate_mes: emp.uso_rescate_mes,
       feedback_line: computeTeamFeedback(emp, alertaEcologica),
     };
+    equiposHistory.push({
+      teamId: t.id,
+      nombre: t.nombre,
+      color: t.color,
+      barcos: emp.barcos_alquilados,
+      captura: emp.captura_mes,
+      ingresos: emp.ingresos_mes,
+      gastos: emp.gastos_mes,
+      sobrecoste: emp.sobrecoste_flota_mes,
+      intereses: emp.intereses_mes,
+      beneficio: emp.beneficio_mes,
+      dinero_tras: emp.dinero,
+      uso_rescate: emp.uso_rescate_mes,
+      share_captura_pct:
+        capturaTotal > 0
+          ? Math.round((emp.captura_mes / capturaTotal) * 1000) / 10
+          : 0,
+      presion_flota_ratio:
+        Math.round((emp.barcos_alquilados / config.BARCOS_REF_POR_EQUIPO) * 100) /
+        100,
+    });
     t.draftBoats = 0;
     t.submitted = false;
   }
+
+  const historyRecord: PescaMonthHistoryRecord = {
+    mes_idx: prevMesIdx,
+    mes_nombre: mesNombre,
+    barcos_totales: barcosTotales,
+    captura_total: capturaTotal,
+    precio_barco: precioBarco,
+    precio_pescado_estimado: precioPescadoEstimado,
+    precio_pescado_real: precioPescadoReal,
+    poblacion_antes: poblacionAntes,
+    poblacion_despues: poblacionDespues,
+    crecimiento_natural: crecimientoNatural,
+    balance_biologico: balanceBiologico,
+    factor_allee: factorAllee,
+    alerta_ecologica: alertaEcologica,
+    sostenible_mes: balanceBiologico >= 0,
+    equipos: equiposHistory,
+  };
+  room.monthHistory.push(historyRecord);
 
   room.lastMonthSummary = {
     mes_idx: prevMesIdx,
@@ -390,6 +457,11 @@ function resolveMonth(room: PescaRoom): void {
     room.paused = true;
     room.locked = true;
     room.remainingSec = 0;
+  } else if (room.pauseAfterMonth) {
+    room.phase = 'debrief';
+    room.paused = true;
+    room.locked = true;
+    room.remainingSec = room.durationSec;
   } else {
     room.phase = 'playing';
     room.remainingSec = room.durationSec;
@@ -543,6 +615,8 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         typeof msg.autoResolveAllSubmitted === 'boolean'
           ? msg.autoResolveAllSubmitted
           : true;
+      const pauseAfterMonth =
+        typeof msg.pauseAfterMonth === 'boolean' ? msg.pauseAfterMonth : true;
 
       const code = generateRoomCode();
       const hostToken = generateToken();
@@ -561,9 +635,11 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         locked: false,
         autoAdvance,
         autoResolveAllSubmitted,
+        pauseAfterMonth,
         resolvingTimeout: null,
         lastActivity: Date.now(),
         lastMonthSummary: null,
+        monthHistory: [],
         historyLogs: [],
       };
       rooms.set(code, room);
@@ -601,7 +677,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
           return;
         }
         room.durationSec = msg.durationSec;
-        if (room.phase === 'lobby') {
+        if (room.phase === 'lobby' || room.phase === 'debrief') {
           room.remainingSec = room.durationSec;
         }
       }
@@ -610,6 +686,9 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
       }
       if (typeof msg.autoResolveAllSubmitted === 'boolean') {
         room.autoResolveAllSubmitted = msg.autoResolveAllSubmitted;
+      }
+      if (typeof msg.pauseAfterMonth === 'boolean') {
+        room.pauseAfterMonth = msg.pauseAfterMonth;
       }
       broadcastState(room);
       return;
@@ -654,12 +733,14 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
       room.teams.forEach((t) => {
         t.draftBoats = 0;
         t.submitted = false;
+        t.restoredUnclaimed = false;
         t.totalCaptura = 0;
         t.totalBarcos = 0;
         t.historialDinero = [config.PRESUPUESTO_INICIAL];
         t.lastMonth = null;
       });
       room.historyLogs = [];
+      room.monthHistory = [];
       room.lastMonthSummary = null;
       room.phase = 'playing';
       room.resolvingReason = null;
@@ -711,6 +792,25 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
       return;
     }
 
+    case 'host:next_month': {
+      const room = verifyHost(ws, msg.roomCode, msg.hostToken);
+      if (!room || !room.simulador || room.phase !== 'debrief') return;
+      if (room.simulador.mes_idx >= room.simulador.meses.length) {
+        room.phase = 'finished';
+        room.paused = true;
+        room.locked = true;
+        room.remainingSec = 0;
+      } else {
+        room.phase = 'playing';
+        room.paused = false;
+        room.locked = false;
+        room.resolvingReason = null;
+        room.remainingSec = room.durationSec;
+      }
+      broadcastState(room);
+      return;
+    }
+
     case 'host:request_report': {
       const room = verifyHost(ws, msg.roomCode, msg.hostToken);
       if (!room || !room.simulador) return;
@@ -726,6 +826,133 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         filename: `informe_pesca_${room.code}.txt`,
         content: report,
       });
+      return;
+    }
+
+    case 'host:request_csv': {
+      const room = verifyHost(ws, msg.roomCode, msg.hostToken);
+      if (!room || !room.simulador) return;
+      const csv = generatePescaCsv(
+        room.code,
+        room.simulador.perfil_nombre,
+        room.monthHistory,
+      );
+      sendJson(ws, {
+        type: 'host:csv',
+        filename: `resultados_pesca_${room.code}.csv`,
+        content: csv,
+      });
+      return;
+    }
+
+    case 'host:request_save': {
+      const room = verifyHost(ws, msg.roomCode, msg.hostToken);
+      if (!room || !room.simulador) return;
+      const save = serializePescaSave({
+        sim: room.simulador,
+        durationSec: room.durationSec,
+        autoAdvance: room.autoAdvance,
+        autoResolveAllSubmitted: room.autoResolveAllSubmitted,
+        pauseAfterMonth: room.pauseAfterMonth,
+        teamsMeta: room.teams.map((t) => ({
+          nombre: t.nombre,
+          color: t.color,
+          totalCaptura: t.totalCaptura,
+          totalBarcos: t.totalBarcos,
+          historialDinero: t.historialDinero,
+        })),
+        monthHistory: room.monthHistory,
+        historyLogs: room.historyLogs,
+        lastMonthSummary: room.lastMonthSummary,
+      });
+      sendJson(ws, {
+        type: 'host:save',
+        filename: `partida_pesca_${room.code}_m${room.simulador.mes_idx}.json`,
+        content: JSON.stringify(save, null, 2),
+      });
+      return;
+    }
+
+    case 'host:load_save': {
+      const room = verifyHost(ws, msg.roomCode, msg.hostToken);
+      if (!room) return;
+      const parsed = parseAndValidatePescaSave(msg.rawJson);
+      if (!parsed.ok) {
+        sendJson(ws, { type: 'error', message: parsed.error });
+        return;
+      }
+      if (room.resolvingTimeout) {
+        clearTimeout(room.resolvingTimeout);
+        room.resolvingTimeout = null;
+      }
+      const { save, simulador } = parsed;
+      // Disconnect any previously attached lobby clients cleanly
+      for (const oldTeam of room.teams) {
+        if (oldTeam.socket) {
+          sendJson(oldTeam.socket, {
+            type: 'kicked',
+            reason: 'El profesor ha cargado una partida guardada. Vuelve a unirte con el nombre de tu equipo.',
+          });
+        }
+      }
+      room.perfil = save.perfil;
+      room.durationSec = save.durationSec;
+      room.remainingSec = save.durationSec;
+      room.autoAdvance = save.autoAdvance;
+      room.autoResolveAllSubmitted = save.autoResolveAllSubmitted;
+      room.pauseAfterMonth = save.pauseAfterMonth;
+      room.simulador = simulador;
+      room.monthHistory = save.monthHistory;
+      room.historyLogs = save.historyLogs;
+      room.lastMonthSummary = save.lastMonthSummary;
+      room.resolvingReason = null;
+      room.teams = save.teams.map((st) => {
+        const lastHistMonth = save.monthHistory[save.monthHistory.length - 1];
+        const eqLast = lastHistMonth?.equipos.find((e) => e.nombre === st.nombre);
+        const emp = simulador.empresas.find((e) => e.nombre === st.nombre);
+        return {
+          id: crypto.randomUUID(),
+          nombre: st.nombre,
+          color: st.color,
+          token: generateToken(),
+          socket: null,
+          draftBoats: 0,
+          submitted: false,
+          restoredUnclaimed: true,
+          totalCaptura: st.totalCaptura,
+          totalBarcos: st.totalBarcos,
+          historialDinero: st.historialDinero,
+          lastMonth:
+            eqLast && emp
+              ? {
+                  barcos_alquilados: eqLast.barcos,
+                  captura_mes: eqLast.captura,
+                  ingresos_mes: eqLast.ingresos,
+                  gastos_mes: eqLast.gastos,
+                  sobrecoste_flota_mes: eqLast.sobrecoste,
+                  intereses_mes: eqLast.intereses,
+                  beneficio_mes: eqLast.beneficio,
+                  uso_rescate_mes: eqLast.uso_rescate,
+                  feedback_line: computeTeamFeedback(
+                    emp,
+                    lastHistMonth.alerta_ecologica,
+                  ),
+                }
+              : null,
+        };
+      });
+      if (simulador.mes_idx >= simulador.meses.length) {
+        room.phase = 'finished';
+        room.paused = true;
+        room.locked = true;
+        room.remainingSec = 0;
+      } else {
+        room.phase = 'debrief';
+        room.paused = true;
+        room.locked = true;
+        room.remainingSec = room.durationSec;
+      }
+      broadcastState(room);
       return;
     }
 
@@ -747,6 +974,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         return;
       }
       team.socket = ws;
+      team.restoredUnclaimed = false;
       updateSocketMeta(ws, {
         role: 'client',
         roomCode: room.code,
@@ -776,11 +1004,50 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         });
         return;
       }
-      if (room.phase !== 'lobby') {
+      const teamName = sanitizeTeamName(msg.teamName);
+      if (teamName.length < 2) {
         sendJson(ws, {
           type: 'error',
-          message:
-            'La partida ya ha comenzado. El profesor ha bloqueado la entrada de nuevos equipos.',
+          message: 'El nombre del equipo debe tener al menos 2 caracteres.',
+        });
+        return;
+      }
+
+      // Allow claiming an unclaimed seat from a restored JSON save even after lobby
+      const unclaimedMatch = room.teams.find(
+        (t) =>
+          t.restoredUnclaimed &&
+          t.nombre.toLowerCase() === teamName.toLowerCase(),
+      );
+      if (unclaimedMatch) {
+        unclaimedMatch.socket = ws;
+        unclaimedMatch.restoredUnclaimed = false;
+        updateSocketMeta(ws, {
+          role: 'client',
+          roomCode: code,
+          teamId: unclaimedMatch.id,
+        });
+        sendJson(ws, {
+          type: 'client:joined',
+          roomCode: code,
+          clientToken: unclaimedMatch.token,
+          teamId: unclaimedMatch.id,
+          teamName: unclaimedMatch.nombre,
+          draftBoats: unclaimedMatch.draftBoats,
+          state: buildRoomStateDTO(room),
+          resumed: true,
+        });
+        broadcastState(room);
+        return;
+      }
+
+      if (room.phase !== 'lobby') {
+        const hasAnyUnclaimed = room.teams.some((t) => t.restoredUnclaimed);
+        sendJson(ws, {
+          type: 'error',
+          message: hasAnyUnclaimed
+            ? 'Para reconectar a una partida guardada, escribe el nombre exacto de uno de los equipos pendientes.'
+            : 'La partida ya ha comenzado. El profesor ha bloqueado la entrada de nuevos equipos.',
         });
         return;
       }
@@ -788,14 +1055,6 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         sendJson(ws, {
           type: 'error',
           message: 'La sala está llena.',
-        });
-        return;
-      }
-      const teamName = sanitizeTeamName(msg.teamName);
-      if (teamName.length < 2) {
-        sendJson(ws, {
-          type: 'error',
-          message: 'El nombre del equipo debe tener al menos 2 caracteres.',
         });
         return;
       }
@@ -821,6 +1080,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         socket: ws,
         draftBoats: 0,
         submitted: false,
+        restoredUnclaimed: false,
         totalCaptura: 0,
         totalBarcos: 0,
         historialDinero: [config.PRESUPUESTO_INICIAL],
@@ -855,6 +1115,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         return;
       }
       team.socket = ws;
+      team.restoredUnclaimed = false;
       updateSocketMeta(ws, {
         role: 'client',
         roomCode: code,
@@ -984,7 +1245,7 @@ export function attachPescaRoutes(
 
   const wss = new WebSocketServer({
     noServer: true,
-    maxPayload: 32 * 1024,
+    maxPayload: 512 * 1024,
   });
 
   wss.on('connection', (ws, req) => {
