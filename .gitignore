@@ -37,3 +37,7 @@ Thumbs.db
 coverage/
 .cache/
 .eslintcache
+
+# Local automation & workspace metadata
+.aistudio/
+.playwright-cli/

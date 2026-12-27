@@ -1,6 +1,6 @@
 # Juegos Educativos
 
-Colección de simuladores económicos, de sostenibilidad y dinámicas de rol orientados a entornos educativos (especialmente diseñados para el aula en Secundaria / 4.º de ESO).
+Colección de simuladores económicos, de sostenibilidad, aventuras de rol, dinámicas multiasignatura y escape rooms orientados a entornos educativos (especialmente diseñados para el aula en Secundaria / 4.º de ESO y Bachillerato).
 
 El proyecto está implementado como una **aplicación web full-stack** con **React + TypeScript + Vite + Tailwind CSS** y un servidor **Express + WebSocket (`ws`)**. Esto permite usar las actividades tanto en **una sola pantalla (modo local / demo)** como en **red local en tiempo real**, usando el ordenador del profesor como servidor para toda la clase.
 
@@ -110,13 +110,15 @@ Juegos-educativos-por-gemini/
 ├── tsconfig.json                       # Configuración de TypeScript
 ├── vite.config.ts                      # Configuración de Vite y Tailwind CSS
 ├── CHANGELOG.md                        # Historial de versiones
+├── IDEAS.md                            # Banco de ideas y seguimiento de apps implementadas
 ├── LICENSE                             # Licencia AGPL-3.0
 ├── README.md                           # Esta guía
 └── src/
     ├── App.tsx                         # Menú principal y rutas por parámetro ?modo=
     ├── index.css                       # Estilos globales (Tailwind v4)
     ├── main.tsx                        # Arranque de React
-    ├── assets/images/                  # Ilustraciones de portada de cada app
+    ├── vite-env.d.ts                   # Tipos de entorno de Vite
+    ├── assets/images/                  # Ilustraciones de portada y clases de Rol
     ├── components/
     │   ├── RealEstateServer.tsx        # Inmobiliario · Vista Profesor
     │   ├── RealEstateClient.tsx        # Inmobiliario · Vista Alumno
@@ -127,26 +129,26 @@ Juegos-educativos-por-gemini/
     │   │   ├── FishingServer.tsx       # Pesca · Vista Profesor (proyector + pausa)
     │   │   ├── FishingClient.tsx       # Pesca · Vista Alumno (móvil)
     │   │   └── FishingCharts.tsx       # Pesca · Gráficas y modo proyector
-    │   └── rol/
-    │       ├── RpgServer.tsx           # Rol · Vista Profesor
-    │       ├── RpgClient.tsx           # Rol · Vista Alumno
-    │       ├── RpgStoryEditor.tsx      # Rol · Creador de historias (.json)
-    │       ├── RpgTestSandbox.tsx      # Rol · Modo Demo (prueba local)
-    │       ├── StoryGridMap.tsx        # Mapa en cuadrícula
-    │       ├── StoryMapCanvas.tsx      # Lienzo interactivo de escenas
-    │       ├── StudentMiniMap.tsx      # Minimapa para alumnos
-    │       ├── TeamChatPanel.tsx       # Chat interno del equipo
-    │       ├── SilencePenaltyGame.tsx  # Minijuegos de penalización por silencio
-    │       ├── SessionTimerBadge.tsx   # Indicador de temporizador
-    │       └── SoundToggleButton.tsx   # Botón de sonido
-    │   └── orden/
-    │       ├── OrdenServer.tsx         # Orden · Vista Profesor (proyector + superposición)
-    │       ├── OrdenClient.tsx         # Orden · Vista Alumno (móvil)
-    │       ├── OrdenEditor.tsx         # Orden · Creador (.json / .csv)
-    │       ├── OrdenLocal.tsx          # Orden · Práctica en 1 pantalla
-    │       ├── OrdenMechanics.tsx      # Tableros interactivos (ordenar, clasificar, conectar)
-    │       ├── OrdenTimelineBoard.tsx  # Línea temporal real interactiva, vista previa y overlay
-    │       └── OrdenOverlayView.tsx    # Superposición de la clase por mecánica
+    │   ├── rol/
+    │   │   ├── RpgServer.tsx           # Rol · Vista Profesor
+    │   │   ├── RpgClient.tsx           # Rol · Vista Alumno
+    │   │   ├── RpgStoryEditor.tsx      # Rol · Creador de historias (.json)
+    │   │   ├── RpgTestSandbox.tsx      # Rol · Modo Demo (prueba local)
+    │   │   ├── StoryGridMap.tsx        # Mapa en cuadrícula
+    │   │   ├── StoryMapCanvas.tsx      # Lienzo interactivo de escenas
+    │   │   ├── StudentMiniMap.tsx      # Minimapa para alumnos
+    │   │   ├── TeamChatPanel.tsx       # Chat interno del equipo
+    │   │   ├── SilencePenaltyGame.tsx  # Minijuegos de penalización por silencio
+    │   │   ├── SessionTimerBadge.tsx   # Indicador de temporizador
+    │   │   └── SoundToggleButton.tsx   # Botón de sonido
+    │   ├── orden/
+    │   │   ├── OrdenServer.tsx         # Orden · Vista Profesor (proyector + superposición)
+    │   │   ├── OrdenClient.tsx         # Orden · Vista Alumno (móvil)
+    │   │   ├── OrdenEditor.tsx         # Orden · Creador (.json / .csv)
+    │   │   ├── OrdenLocal.tsx          # Orden · Práctica en 1 pantalla
+    │   │   ├── OrdenMechanics.tsx      # Tableros interactivos (ordenar, clasificar, conectar)
+    │   │   ├── OrdenTimelineBoard.tsx  # Línea temporal real interactiva, vista previa y overlay
+    │   │   └── OrdenOverlayView.tsx    # Superposición de la clase por mecánica
     │   └── escape/
     │       ├── EscapeServer.tsx        # Escape · Vista Profesor (QR, proyector, matriz y avisos)
     │       ├── EscapeClient.tsx        # Escape · Vista Alumno (móvil, pistas y candados)
@@ -168,29 +170,29 @@ Juegos-educativos-por-gemini/
     │   ├── serverPesca.ts
     │   ├── simulador.ts
     │   └── pesca.test.ts
-    └── rol/                            # Lógica, servidor, editor, scoring y tests de Rol
-        ├── challengeTemplates.ts
-        ├── classes.ts
-        ├── demoTestStory.ts
-        ├── gameEngine.ts
-        ├── protocol.ts
-        ├── rpgSocket.ts
-        ├── scoring.ts
-        ├── serverRpg.ts
-        ├── sessionExtras.ts
-        ├── silenceGames.ts
-        ├── soundEngine.ts
-        ├── storyFormat.ts
-        ├── teamBuilder.ts
-        └── rol.test.ts
-    └── orden/                          # Lógica, paquetes, servidor y tests de Línea de Orden
-        ├── defaultPacks.ts
-        ├── ordenLogic.ts
-        ├── ordenSocket.ts
-        ├── packFormat.ts
-        ├── protocol.ts
-        ├── serverOrden.ts
-        └── orden.test.ts
+    ├── rol/                            # Lógica, servidor, editor, scoring y tests de Rol
+    │   ├── challengeTemplates.ts
+    │   ├── classes.ts
+    │   ├── demoTestStory.ts
+    │   ├── gameEngine.ts
+    │   ├── protocol.ts
+    │   ├── rpgSocket.ts
+    │   ├── scoring.ts
+    │   ├── serverRpg.ts
+    │   ├── sessionExtras.ts
+    │   ├── silenceGames.ts
+    │   ├── soundEngine.ts
+    │   ├── storyFormat.ts
+    │   ├── teamBuilder.ts
+    │   └── rol.test.ts
+    ├── orden/                          # Lógica, paquetes, servidor y tests de Línea de Orden
+    │   ├── defaultPacks.ts
+    │   ├── ordenLogic.ts
+    │   ├── ordenSocket.ts
+    │   ├── packFormat.ts
+    │   ├── protocol.ts
+    │   ├── serverOrden.ts
+    │   └── orden.test.ts
     └── escape/                         # Lógica, paquetes, servidor y tests de Sala de Escape
         ├── defaultPacks.ts
         ├── escapeLogic.ts
@@ -244,7 +246,7 @@ npm -v
 
 ### Opción 1 — Modo desarrollo (más rápido para probar)
 
-Un solo comando levanta el servidor web y los WebSockets de las tres aplicaciones:
+Un solo comando levanta el servidor web y los WebSockets de las cinco aplicaciones:
 
 ```bash
 npm run dev
@@ -351,10 +353,10 @@ Sustituye `localhost` por la **IP del ordenador del profesor** (por ejemplo `htt
 - **El código QR apunta a una IP equivocada (VPN, VirtualBox, Docker, etc.):**
   - Elige la IP correcta de la red del aula en el selector disponible debajo del botón de copiar enlace en la sala de espera; el QR se actualiza automáticamente.
 - **Un alumno recarga la pestaña o pierde el Wi-Fi:**
-  - Las tres aplicaciones gestionan cookies de sesión `HttpOnly` y reconexión automática para recuperar su sala y equipo.
-  - En Ecosistema Pesquero, un asiento desconectado también puede retomarse escribiendo el mismo nombre exacto del equipo.
+  - Las cinco aplicaciones gestionan cookies de sesión `HttpOnly` y reconexión automática para recuperar su sala y equipo.
+  - En **Ecosistema Pesquero**, **Línea de Orden y Conexiones** y **Sala de Escape**, un equipo desconectado también puede retomarse escribiendo el mismo nombre exacto.
 - **Las salas se guardan en memoria:**
-  - Si apagas o reinicias el servidor, las salas activas se cierran. Utiliza los botones **Guardar (`.json`)** en Mercado Inmobiliario o Ecosistema Pesquero, y **CSV / TXT** al finalizar en las tres actividades para conservar los datos.
+  - Si apagas o reinicias el servidor, las salas activas se cierran. Utiliza los botones **Guardar (`.json`)** en Mercado Inmobiliario o Ecosistema Pesquero, descarga los **paquetes `.json`/`.csv`** en Línea de Orden y Sala de Escape, y exporta **CSV / TXT** al finalizar en las cinco actividades para conservar los datos.
 - **El puerto `3000` ya está en uso:**
   - Cierra la otra terminal o proceso de Node.js que esté usando el puerto `3000` y vuelve a arrancar el servidor.
 
