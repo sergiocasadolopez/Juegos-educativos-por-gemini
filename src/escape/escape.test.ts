@@ -13,9 +13,11 @@ import {
   lockTypeLabel,
   normalizeCodeAnswer,
   normalizeTextAnswer,
+  parseDecimalNumber,
   pluralizeEs,
   safeImageUrl,
   sortEscapeRanking,
+  splitFillTemplate,
 } from './escapeLogic.ts';
 import {
   parseEscapePackJson,
@@ -25,22 +27,22 @@ import {
   toPublicEscapeLock,
   validateAndNormalizeEscapePack,
 } from './packFormat.ts';
-import type { EscapeTeamPublicDTO } from './protocol.ts';
+import { ESCAPE_MAX_LOCKS, type EscapeTeamPublicDTO } from './protocol.ts';
 
-test('default escape packs are valid and cover all lock mechanics', () => {
+test('default escape packs are valid and cover all 8 lock mechanics', () => {
   assert.ok(DEFAULT_ESCAPE_PACKS.length >= 3);
   const seenTypes = new Set<string>();
   for (const pack of DEFAULT_ESCAPE_PACKS) {
     const res = validateAndNormalizeEscapePack(pack);
     assert.equal(res.valid, true, `Pack ${pack.id} failed validation: ${res.errors.join(', ')}`);
-    assert.ok(pack.locks.length >= 4 && pack.locks.length <= 6);
+    assert.ok(pack.locks.length >= 4 && pack.locks.length <= ESCAPE_MAX_LOCKS);
     for (const lock of pack.locks) {
       seenTypes.add(lock.type);
     }
   }
   assert.deepEqual(
     [...seenTypes].sort(),
-    ['code', 'match', 'order', 'word'],
+    ['choice', 'code', 'fill', 'match', 'multiselect', 'number', 'order', 'word'],
   );
   assert.equal(getDefaultEscapePackById('historia-geo').id, 'historia-geo');
   assert.equal(getDefaultEscapePackById('inexistente').id, DEFAULT_ESCAPE_PACKS[0].id);
@@ -56,8 +58,20 @@ test('formatting and normalization helpers work consistently', () => {
   assert.equal(pluralizeEs(3, 'pista', 'pistas'), '3 pistas');
   assert.equal(lockTypeLabel('code'), 'Código');
   assert.equal(lockTypeLabel('word'), 'Palabra clave');
+  assert.equal(lockTypeLabel('number'), 'Cálculo numérico');
+  assert.equal(lockTypeLabel('choice'), 'Opción múltiple');
+  assert.equal(lockTypeLabel('multiselect'), 'Selección múltiple');
+  assert.equal(lockTypeLabel('fill'), 'Completar huecos');
   assert.equal(lockTypeLabel('order'), 'Secuencia');
   assert.equal(lockTypeLabel('match'), 'Conexiones');
+
+  assert.equal(parseDecimalNumber(' 2,5 '), 2.5);
+  assert.equal(parseDecimalNumber('-3.75'), -3.75);
+  assert.equal(parseDecimalNumber('abc'), null);
+  assert.deepEqual(splitFillTemplate('A {{x}} B {{y}} C'), {
+    segments: ['A ', ' B ', ' C'],
+    blankCount: 2,
+  });
 
   assert.equal(normalizeTextAnswer('  ¡La Fotosíntesis!  '), 'la fotosintesis');
   assert.equal(normalizeCodeAnswer(' 6-8 1 '), '681');
@@ -66,9 +80,16 @@ test('formatting and normalization helpers work consistently', () => {
   assert.equal(safeImageUrl('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
 });
 
-test('checkLockAttempt validates code, word, order, and match locks', () => {
+test('checkLockAttempt validates all 8 lock mechanics including number, choice, multiselect, and fill', () => {
   const lab = DEFAULT_ESCAPE_PACKS[0];
-  const [codeLock, wordLock, orderLock, matchLock] = lab.locks;
+  const codeLock = lab.locks.find((l) => l.type === 'code')!;
+  const wordLock = lab.locks.find((l) => l.type === 'word')!;
+  const numberLock = lab.locks.find((l) => l.type === 'number')!;
+  const choiceLock = lab.locks.find((l) => l.type === 'choice')!;
+  const multiLock = lab.locks.find((l) => l.type === 'multiselect')!;
+  const fillLock = lab.locks.find((l) => l.type === 'fill')!;
+  const orderLock = lab.locks.find((l) => l.type === 'order')!;
+  const matchLock = lab.locks.find((l) => l.type === 'match')!;
 
   assert.equal(checkLockAttempt(codeLock, { type: 'code', value: '681' }).ok, true);
   assert.equal(checkLockAttempt(codeLock, { type: 'code', value: '6-8-1' }).ok, true);
@@ -79,6 +100,53 @@ test('checkLockAttempt validates code, word, order, and match locks', () => {
   assert.equal(checkLockAttempt(wordLock, { type: 'word', value: 'la fotosintesis' }).ok, true);
   assert.equal(checkLockAttempt(wordLock, { type: 'word', value: 'respiración' }).ok, false);
 
+  // Number (comma/dot decimals + tolerance)
+  assert.equal(checkLockAttempt(numberLock, { type: 'number', value: '2,5' }).ok, true);
+  assert.equal(checkLockAttempt(numberLock, { type: 'number', value: '2.54' }).ok, true);
+  assert.equal(checkLockAttempt(numberLock, { type: 'number', value: '2.9' }).ok, false);
+  assert.equal(checkLockAttempt(numberLock, { type: 'number', value: 'dos' }).ok, false);
+
+  // Choice
+  assert.equal(checkLockAttempt(choiceLock, { type: 'choice', optionId: 'op-sub' }).ok, true);
+  assert.equal(checkLockAttempt(choiceLock, { type: 'choice', optionId: 'op-fus' }).ok, false);
+  assert.equal(checkLockAttempt(choiceLock, { type: 'choice', optionId: '' }).ok, false);
+
+  // Multi-select
+  assert.equal(
+    checkLockAttempt(multiLock, { type: 'multiselect', optionIds: ['gn-he', 'gn-ne', 'gn-ar'] }).ok,
+    true,
+  );
+  const partialMulti = checkLockAttempt(multiLock, {
+    type: 'multiselect',
+    optionIds: ['gn-he', 'gn-ne'],
+  });
+  assert.equal(partialMulti.ok, false);
+  assert.equal(partialMulti.matchedCount, 2);
+  assert.equal(
+    checkLockAttempt(multiLock, {
+      type: 'multiselect',
+      optionIds: ['gn-he', 'gn-ne', 'gn-ar', 'gn-o'],
+    }).ok,
+    false,
+  );
+
+  // Fill-in-the-blanks
+  assert.equal(
+    checkLockAttempt(fillLock, { type: 'fill', values: ['Newton', 'fuerza', 'MASA'] }).ok,
+    true,
+  );
+  const partialFill = checkLockAttempt(fillLock, {
+    type: 'fill',
+    values: ['Newton', 'energía', 'masa'],
+  });
+  assert.equal(partialFill.ok, false);
+  assert.equal(partialFill.matchedCount, 2);
+  assert.equal(
+    checkLockAttempt(fillLock, { type: 'fill', values: ['Newton', ''] }).ok,
+    false,
+  );
+
+  // Order
   assert.equal(
     checkLockAttempt(orderLock, { type: 'order', orderedIds: ['obs', 'hip', 'exp', 'ana'] }).ok,
     true,
@@ -94,6 +162,7 @@ test('checkLockAttempt validates code, word, order, and match locks', () => {
     false,
   );
 
+  // Match
   assert.equal(
     checkLockAttempt(matchLock, {
       type: 'match',
@@ -117,7 +186,7 @@ test('checkLockAttempt validates code, word, order, and match locks', () => {
   );
 });
 
-test('toPublicEscapeLock strips solutions and unrevealed hints and shuffles deterministically', () => {
+test('toPublicEscapeLock strips solutions and unrevealed hints across all 8 types', () => {
   const lab = DEFAULT_ESCAPE_PACKS[0];
   const pubCode = toPublicEscapeLock(lab.locks[0], 'seed-abc', ['h-lab-1-a'], 15);
   assert.equal('solution' in pubCode, false);
@@ -129,7 +198,27 @@ test('toPublicEscapeLock strips solutions and unrevealed hints and shuffles dete
   const pubWord = toPublicEscapeLock(lab.locks[1], 'seed-abc', [], 15);
   assert.equal('acceptedAnswers' in pubWord, false);
 
-  const orderLock = lab.locks[2];
+  const numLock = lab.locks.find((l) => l.type === 'number')!;
+  const pubNum = toPublicEscapeLock(numLock, 'seed-abc', [], 15);
+  assert.equal('solution' in pubNum, false);
+  assert.equal('tolerance' in pubNum, false);
+  assert.equal(pubNum.type === 'number' ? pubNum.unit : '', 'g/cm³');
+
+  const choiceLock = lab.locks.find((l) => l.type === 'choice')!;
+  const pubChoice = toPublicEscapeLock(choiceLock, 'seed-abc', [], 15);
+  assert.equal('correctOptionId' in pubChoice, false);
+
+  const multiLock = lab.locks.find((l) => l.type === 'multiselect')!;
+  const pubMulti = toPublicEscapeLock(multiLock, 'seed-abc', [], 15);
+  assert.equal('correctOptionIds' in pubMulti, false);
+  assert.equal(pubMulti.type === 'multiselect' ? pubMulti.expectedCountHint : 0, 3);
+
+  const fillLock = lab.locks.find((l) => l.type === 'fill')!;
+  const pubFill = toPublicEscapeLock(fillLock, 'seed-abc', [], 15);
+  assert.equal('answers' in pubFill, false);
+  assert.equal(pubFill.type === 'fill' ? pubFill.blankCount : 0, 3);
+
+  const orderLock = lab.locks.find((l) => l.type === 'order')!;
   const pubOrder = toPublicEscapeLock(orderLock, 'seed-abc', [], 15);
   assert.equal(pubOrder.type, 'order');
   if (orderLock.type === 'order' && pubOrder.type === 'order') {
@@ -179,6 +268,47 @@ test('pack validation rejects malformed packs and round-trips valid JSON', () =>
 
   assert.equal(parseEscapePackJson('{invalido').valid, false);
   assert.equal(slugifyEscapeFilename('Cámara de Lengua & Filosofía!'), 'camara-de-lengua-filosofia');
+
+  // Accepts 20 locks and rejects 21 locks
+  const twentyLocks = Array.from({ length: ESCAPE_MAX_LOCKS }, (_, i) => ({
+    id: `l-${i + 1}`,
+    type: 'number',
+    title: `Reto ${i + 1}`,
+    subject: 'Mates',
+    prompt: `¿Cuánto es ${i + 1} × 2?`,
+    solution: (i + 1) * 2,
+    tolerance: 0,
+  }));
+  const valid20 = validateAndNormalizeEscapePack({
+    title: 'Maratón de 20 candados',
+    locks: twentyLocks,
+  });
+  assert.equal(valid20.valid, true);
+  assert.equal(valid20.pack?.locks.length, 20);
+
+  const invalid21 = validateAndNormalizeEscapePack({
+    title: 'Demasiados candados',
+    locks: [
+      ...twentyLocks,
+      {
+        id: 'l-21',
+        type: 'code',
+        title: 'Extra',
+        prompt: 'Extra',
+        solution: '1',
+      },
+    ],
+  });
+  assert.equal(invalid21.valid, false);
+
+  // Round-trip 8-lock pack with synonyms in fill
+  const fillPack = DEFAULT_ESCAPE_PACKS[1];
+  const parsedFill = parseEscapePackJson(serializeEscapePackJson(fillPack));
+  assert.equal(parsedFill.valid, true);
+  const fillLock = parsedFill.pack?.locks.find((l) => l.type === 'fill');
+  assert.ok(fillLock && fillLock.type === 'fill');
+  assert.equal(checkLockAttempt(fillLock, { type: 'fill', values: ['colon', '1492'] }).ok, true);
+  assert.equal(checkLockAttempt(fillLock, { type: 'fill', values: ['Colón', '1492'] }).ok, true);
 });
 
 test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => {
@@ -205,6 +335,7 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
   assert.ok(highScore <= 1000 && lowScore >= 0);
 
   const pack = DEFAULT_ESCAPE_PACKS[0];
+  const totalLocks = pack.locks.length;
   const teams: EscapeTeamPublicDTO[] = [
     {
       id: 't2',
@@ -213,7 +344,7 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
       connected: true,
       currentLockIdx: 2,
       solvedCount: 2,
-      totalLocks: 5,
+      totalLocks,
       failedAttempts: 3,
       hintsUsed: 1,
       totalPenaltySec: 90,
@@ -238,9 +369,9 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
       nombre: 'Equipo Alfa',
       color: '#0D9488',
       connected: true,
-      currentLockIdx: 5,
-      solvedCount: 5,
-      totalLocks: 5,
+      currentLockIdx: totalLocks,
+      solvedCount: totalLocks,
+      totalLocks,
       failedAttempts: 0,
       hintsUsed: 0,
       totalPenaltySec: 0,
@@ -266,9 +397,9 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
   assert.equal(ranked[0].id, 't1');
 
   const summaries = computeLockSummaries(pack.locks, ranked);
-  assert.equal(summaries.length, 5);
+  assert.equal(summaries.length, totalLocks);
   assert.equal(summaries[0].solvedBy, 2);
-  assert.equal(summaries[4].solvedBy, 1);
+  assert.equal(summaries[totalLocks - 1].solvedBy, 1);
 
   const csv = generateEscapeCsv(pack, teams);
   assert.ok(csv.includes('Equipo Alfa'));

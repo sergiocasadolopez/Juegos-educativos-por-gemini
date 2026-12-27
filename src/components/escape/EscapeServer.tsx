@@ -454,7 +454,7 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                         {pack.description}
                       </p>
                       <div className={`mt-3 text-xs font-mono ${faintCls}`}>
-                        {pack.locks.map((l) => lockTypeLabel(l.type)).join(' · ')}
+                        {[...new Set(pack.locks.map((l) => lockTypeLabel(l.type)))].join(' · ')}
                       </div>
                     </button>
                   );
@@ -878,9 +878,15 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                           : 'bg-slate-50 text-slate-600 border-b border-slate-200'
                       }
                     >
-                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Equipo</th>
+                      <th
+                        className={`sticky left-0 z-10 py-3 px-4 font-semibold whitespace-nowrap ${
+                          projectorMode ? 'bg-slate-900' : 'bg-slate-50'
+                        }`}
+                      >
+                        Equipo
+                      </th>
                       {roomState.lockSummaries.map((ls) => (
-                        <th key={ls.lockId} className="py-3 px-3 font-semibold text-center whitespace-nowrap">
+                        <th key={ls.lockId} className="py-3 px-2 font-semibold text-center whitespace-nowrap">
                           <div>C{ls.index + 1}</div>
                           <div className="text-[11px] font-normal opacity-75">
                             {lockTypeLabel(ls.type)}
@@ -904,7 +910,11 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                         !team.escaped && roomState.lockSummaries[team.currentLockIdx];
                       return (
                         <tr key={team.id}>
-                          <td className="py-3 px-4">
+                          <td
+                            className={`sticky left-0 z-10 py-3 px-4 ${
+                              projectorMode ? 'bg-slate-800' : 'bg-white'
+                            }`}
+                          >
                             <div className="flex items-center gap-2.5">
                               <span
                                 className="w-3 h-3 rounded-full shrink-0"
@@ -920,10 +930,13 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                           </td>
                           {team.lockStates.map((st, idx) => {
                             const isCurrent = !team.escaped && idx === team.currentLockIdx;
+                            const compact = roomState.lockSummaries.length > 8;
                             return (
-                              <td key={st.lockId} className="py-3 px-2 text-center">
+                              <td key={st.lockId} className="py-3 px-1.5 text-center">
                                 <div
-                                  className={`inline-flex flex-col items-center justify-center rounded-xl border px-2.5 py-1.5 min-w-[68px] text-xs font-mono tabular-nums ${
+                                  className={`inline-flex flex-col items-center justify-center rounded-xl border py-1.5 text-xs font-mono tabular-nums ${
+                                    compact ? 'px-1.5 min-w-[54px]' : 'px-2.5 min-w-[68px]'
+                                  } ${
                                     st.solved
                                       ? projectorMode
                                         ? 'bg-emerald-950/60 border-emerald-600 text-emerald-200'

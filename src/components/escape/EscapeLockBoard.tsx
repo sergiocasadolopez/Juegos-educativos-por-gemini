@@ -3,7 +3,11 @@ import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  Calculator,
+  Check,
   CheckCircle2,
+  CheckSquare,
+  CircleDot,
   Eye,
   KeyRound,
   Lightbulb,
@@ -11,12 +15,14 @@ import {
   ListOrdered,
   Lock,
   Sparkles,
+  TextCursorInput,
   Type,
   Unlink,
 } from 'lucide-react';
 import {
   formatDurationLabel,
   lockTypeLabel,
+  parseDecimalNumber,
   pluralizeEs,
 } from '../../escape/escapeLogic';
 import type {
@@ -70,6 +76,9 @@ export function EscapeLockBoard({
   onCanSubmitChange,
 }: EscapeLockBoardProps) {
   const [textValue, setTextValue] = useState('');
+  const [selectedChoiceId, setSelectedChoiceId] = useState('');
+  const [selectedMultiIds, setSelectedMultiIds] = useState<string[]>([]);
+  const [fillValues, setFillValues] = useState<string[]>([]);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
   const [matchLinks, setMatchLinks] = useState<Record<string, string>>({});
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
@@ -79,6 +88,13 @@ export function EscapeLockBoard({
   // Reset input state when switching to a different lock
   useEffect(() => {
     setTextValue('');
+    setSelectedChoiceId('');
+    setSelectedMultiIds([]);
+    setFillValues(
+      lock.type === 'fill'
+        ? Array.from({ length: lock.blankCount }, () => '')
+        : [],
+    );
     setConfirmingHint(false);
     setImgFailed(false);
     setSelectedLeftId(null);
@@ -98,6 +114,30 @@ export function EscapeLockBoard({
     if (lock.type === 'word') {
       const cleaned = textValue.trim();
       return cleaned ? { type: 'word', value: cleaned } : null;
+    }
+    if (lock.type === 'number') {
+      const cleaned = textValue.trim();
+      return cleaned && parseDecimalNumber(cleaned) !== null
+        ? { type: 'number', value: cleaned }
+        : null;
+    }
+    if (lock.type === 'choice') {
+      return selectedChoiceId
+        ? { type: 'choice', optionId: selectedChoiceId }
+        : null;
+    }
+    if (lock.type === 'multiselect') {
+      return selectedMultiIds.length > 0
+        ? { type: 'multiselect', optionIds: [...selectedMultiIds] }
+        : null;
+    }
+    if (lock.type === 'fill') {
+      const complete =
+        fillValues.length === lock.blankCount &&
+        fillValues.every((v) => v.trim().length > 0);
+      return complete
+        ? { type: 'fill', values: fillValues.map((v) => v.trim()) }
+        : null;
     }
     if (lock.type === 'order') {
       return orderedIds.length === lock.items.length
@@ -136,9 +176,26 @@ export function EscapeLockBoard({
       ? KeyRound
       : lock.type === 'word'
         ? Type
-        : lock.type === 'order'
-          ? ListOrdered
-          : Link2;
+        : lock.type === 'number'
+          ? Calculator
+          : lock.type === 'choice'
+            ? CircleDot
+            : lock.type === 'multiselect'
+              ? CheckSquare
+              : lock.type === 'fill'
+                ? TextCursorInput
+                : lock.type === 'order'
+                  ? ListOrdered
+                  : Link2;
+
+  const toggleMultiOption = (optionId: string) => {
+    if (solved) return;
+    setSelectedMultiIds((prev) =>
+      prev.includes(optionId)
+        ? prev.filter((id) => id !== optionId)
+        : [...prev, optionId],
+    );
+  };
 
   const moveOrderItem = (index: number, delta: -1 | 1) => {
     if (solved) return;
@@ -419,6 +476,197 @@ export function EscapeLockBoard({
               placeholder={lock.placeholder}
               className={`w-full min-h-[48px] rounded-xl border px-4 text-base outline-none focus:ring-2 ${inputCls}`}
             />
+            <p className={`text-xs ${faintCls}`}>
+              No importan tildes ni mayúsculas.
+            </p>
+          </div>
+        )}
+
+        {lock.type === 'number' && (
+          <div className="space-y-2">
+            <label htmlFor={`num-${lock.id}`} className={`block text-xs font-semibold uppercase tracking-wide ${faintCls}`}>
+              Valor numérico{lock.unit ? ` (en ${lock.unit})` : ''}
+            </label>
+            <div className="flex items-stretch gap-2">
+              <input
+                id={`num-${lock.id}`}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                disabled={solved}
+                value={textValue}
+                onChange={(e) => setTextValue(e.target.value)}
+                placeholder={lock.placeholder}
+                className={`flex-1 min-h-[52px] rounded-xl border px-4 font-mono text-xl font-bold tabular-nums outline-none focus:ring-2 ${inputCls}`}
+              />
+              {lock.unit && (
+                <div
+                  className={`min-w-[64px] px-3.5 rounded-xl border flex items-center justify-center font-mono text-sm font-semibold ${
+                    dark
+                      ? 'bg-slate-900 border-slate-600 text-teal-300'
+                      : 'bg-slate-100 border-slate-300 text-teal-800'
+                  }`}
+                >
+                  {lock.unit}
+                </div>
+              )}
+            </div>
+            <p className={`text-xs ${faintCls}`}>
+              Puedes escribir coma o punto decimal y valores negativos.
+            </p>
+          </div>
+        )}
+
+        {lock.type === 'choice' && (
+          <div className="space-y-2.5">
+            <p className={`text-xs font-semibold uppercase tracking-wide ${faintCls}`}>
+              Elige una única respuesta correcta
+            </p>
+            <div className="space-y-2" role="radiogroup" aria-label={lock.title}>
+              {lock.options.map((opt, idx) => {
+                const selected = selectedChoiceId === opt.id;
+                const letter = String.fromCharCode(65 + idx);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={solved}
+                    onClick={() => !solved && setSelectedChoiceId(opt.id)}
+                    className={`w-full min-h-[52px] text-left rounded-xl border-2 px-3.5 py-2.5 flex items-center gap-3 transition cursor-pointer disabled:cursor-default ${
+                      selected
+                        ? dark
+                          ? 'border-teal-400 bg-teal-950/60 text-teal-100'
+                          : 'border-teal-600 bg-teal-50 text-teal-950'
+                        : dark
+                          ? 'border-slate-700 bg-slate-900/70 text-slate-100 hover:border-slate-500'
+                          : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-teal-400'
+                    }`}
+                  >
+                    <span
+                      className={`h-7 w-7 shrink-0 rounded-full border-2 flex items-center justify-center font-mono text-xs font-bold ${
+                        selected
+                          ? dark
+                            ? 'border-teal-400 bg-teal-500 text-slate-950'
+                            : 'border-teal-700 bg-teal-700 text-white'
+                          : dark
+                            ? 'border-slate-500 text-slate-300'
+                            : 'border-slate-300 bg-white text-slate-600'
+                      }`}
+                    >
+                      {letter}
+                    </span>
+                    <span className="text-sm sm:text-base font-medium leading-snug">
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {lock.type === 'multiselect' && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className={`text-xs font-semibold uppercase tracking-wide ${faintCls}`}>
+                {lock.expectedCountHint
+                  ? `Marca las correctas (${lock.expectedCountHint})`
+                  : 'Marca todas las correctas'}
+              </p>
+              <span className={`text-xs font-mono tabular-nums shrink-0 ${faintCls}`}>
+                {selectedMultiIds.length} marcadas
+              </span>
+            </div>
+            <div className="space-y-2">
+              {lock.options.map((opt) => {
+                const selected = selectedMultiIds.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={selected}
+                    disabled={solved}
+                    onClick={() => toggleMultiOption(opt.id)}
+                    className={`w-full min-h-[52px] text-left rounded-xl border-2 px-3.5 py-2.5 flex items-center gap-3 transition cursor-pointer disabled:cursor-default ${
+                      selected
+                        ? dark
+                          ? 'border-teal-400 bg-teal-950/60 text-teal-100'
+                          : 'border-teal-600 bg-teal-50 text-teal-950'
+                        : dark
+                          ? 'border-slate-700 bg-slate-900/70 text-slate-100 hover:border-slate-500'
+                          : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-teal-400'
+                    }`}
+                  >
+                    <span
+                      className={`h-6 w-6 shrink-0 rounded-md border-2 flex items-center justify-center transition ${
+                        selected
+                          ? dark
+                            ? 'border-teal-400 bg-teal-500 text-slate-950'
+                            : 'border-teal-700 bg-teal-700 text-white'
+                          : dark
+                            ? 'border-slate-500 bg-slate-900'
+                            : 'border-slate-300 bg-white'
+                      }`}
+                    >
+                      {selected && <Check className="w-4 h-4 stroke-[3]" aria-hidden="true" />}
+                    </span>
+                    <span className="text-sm sm:text-base font-medium leading-snug">
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {lock.type === 'fill' && (
+          <div className="space-y-3">
+            <p className={`text-xs font-semibold uppercase tracking-wide ${faintCls}`}>
+              Completa los {pluralizeEs(lock.blankCount, 'hueco', 'huecos')} de la frase
+            </p>
+            <div
+              className={`rounded-xl border p-4 text-sm sm:text-base leading-[2.6] ${
+                dark
+                  ? 'bg-slate-900/70 border-slate-700 text-slate-100'
+                  : 'bg-slate-50 border-slate-200 text-slate-900'
+              }`}
+            >
+              {lock.segments.map((seg, idx) => (
+                <span key={idx}>
+                  <span className="whitespace-pre-wrap">{seg}</span>
+                  {idx < lock.blankCount && (
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      disabled={solved}
+                      aria-label={`Hueco ${idx + 1}`}
+                      placeholder={`Hueco ${idx + 1}`}
+                      value={fillValues[idx] ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFillValues((prev) => {
+                          const next = Array.from(
+                            { length: lock.blankCount },
+                            (_, i) => prev[i] ?? '',
+                          );
+                          next[idx] = val;
+                          return next;
+                        });
+                      }}
+                      className={`inline-block align-baseline mx-1 my-0.5 w-32 sm:w-40 max-w-full min-h-[38px] rounded-lg border-2 px-2.5 py-0.5 text-sm sm:text-base font-semibold outline-none focus:ring-2 ${
+                        dark
+                          ? 'bg-slate-800 border-teal-500/70 text-teal-100 placeholder-slate-400 focus:border-teal-400 focus:ring-teal-400/30'
+                          : 'bg-white border-teal-500/70 text-teal-950 placeholder-slate-400 focus:border-teal-700 focus:ring-teal-600/20'
+                      }`}
+                    />
+                  )}
+                </span>
+              ))}
+            </div>
             <p className={`text-xs ${faintCls}`}>
               No importan tildes ni mayúsculas.
             </p>

@@ -278,7 +278,7 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
                     {pack.description}
                   </p>
                   <div className="mt-3 text-xs font-mono text-slate-500">
-                    {pack.locks.map((l) => lockTypeLabel(l.type)).join(' · ')}
+                    {[...new Set(pack.locks.map((l) => lockTypeLabel(l.type)))].join(' · ')}
                   </div>
                 </button>
               ))}
@@ -295,7 +295,7 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
                   {solvedCount}/{activePack.locks.length} candados
                 </span>
               </div>
-              <div className="grid grid-flow-col auto-cols-fr gap-1.5">
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
                 {activePack.locks.map((lk, idx) => {
                   const solved = Boolean(progress[lk.id]?.solved);
                   const unlocked = solved || idx === currentUnsolvedIdx;

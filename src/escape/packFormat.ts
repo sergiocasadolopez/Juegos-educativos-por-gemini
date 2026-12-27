@@ -4,15 +4,20 @@ import {
   ESCAPE_DEFAULT_WRONG_PENALTY_SEC,
   normalizeCodeAnswer,
   normalizeTextAnswer,
+  parseDecimalNumber,
   safeImageUrl,
+  splitFillTemplate,
 } from './escapeLogic.ts';
-import type {
-  EscapeHint,
-  EscapeLock,
-  EscapeMatchPair,
-  EscapeOrderItem,
-  EscapePack,
-  EscapePublicLock,
+import {
+  ESCAPE_MAX_LOCKS,
+  ESCAPE_MIN_LOCKS,
+  type EscapeHint,
+  type EscapeLock,
+  type EscapeMatchPair,
+  type EscapeOptionItem,
+  type EscapeOrderItem,
+  type EscapePack,
+  type EscapePublicLock,
 } from './protocol.ts';
 
 function hashString(str: string): number {
@@ -108,6 +113,35 @@ export function toPublicEscapeLock(
         type: 'word',
         placeholder: lock.placeholder || 'Escribe la palabra clave...',
       };
+    case 'number':
+      return {
+        ...common,
+        type: 'number',
+        unit: lock.unit,
+        placeholder: lock.placeholder || 'Introduce el valor numérico',
+      };
+    case 'choice':
+      return {
+        ...common,
+        type: 'choice',
+        options: seededShuffle(lock.options, `${seed}:${lock.id}:choice`, true),
+      };
+    case 'multiselect':
+      return {
+        ...common,
+        type: 'multiselect',
+        options: seededShuffle(lock.options, `${seed}:${lock.id}:multi`, true),
+        expectedCountHint: lock.correctOptionIds.length,
+      };
+    case 'fill': {
+      const { segments, blankCount } = splitFillTemplate(lock.template);
+      return {
+        ...common,
+        type: 'fill',
+        segments,
+        blankCount,
+      };
+    }
     case 'order':
       return {
         ...common,
@@ -184,17 +218,17 @@ export function validateAndNormalizeEscapePack(
     errors.push('El paquete debe incluir un array «locks» con los candados.');
     return { valid: false, errors, warnings, pack: null };
   }
-  if (obj.locks.length < 2) {
-    errors.push('Una sala de escape debe tener al menos 2 candados.');
+  if (obj.locks.length < ESCAPE_MIN_LOCKS) {
+    errors.push(`Una sala de escape debe tener al menos ${ESCAPE_MIN_LOCKS} candados.`);
   }
-  if (obj.locks.length > 8) {
-    errors.push('Una sala de escape admite un máximo de 8 candados.');
+  if (obj.locks.length > ESCAPE_MAX_LOCKS) {
+    errors.push(`Una sala de escape admite un máximo de ${ESCAPE_MAX_LOCKS} candados.`);
   }
 
   const seenLockIds = new Set<string>();
   const normalizedLocks: EscapeLock[] = [];
 
-  obj.locks.slice(0, 8).forEach((rawLock, idx) => {
+  obj.locks.slice(0, ESCAPE_MAX_LOCKS).forEach((rawLock, idx) => {
     const label = `Candado ${idx + 1}`;
     if (!rawLock || typeof rawLock !== 'object') {
       errors.push(`${label}: formato inválido.`);
@@ -380,6 +414,139 @@ export function validateAndNormalizeEscapePack(
         hints,
         wrongPenaltySec,
         pairs,
+      });
+    } else if (type === 'number') {
+      const parsedSol =
+        typeof lk.solution === 'number' && Number.isFinite(lk.solution)
+          ? lk.solution
+          : typeof lk.solution === 'string'
+            ? parseDecimalNumber(lk.solution)
+            : null;
+      if (parsedSol === null) {
+        errors.push(`${label}: el resultado numérico solución no es válido.`);
+        return;
+      }
+      const rawTol = lk.tolerance !== undefined ? Number(lk.tolerance) : 0;
+      const tolerance =
+        Number.isFinite(rawTol) && rawTol >= 0 && rawTol <= 1e6 ? rawTol : 0;
+      normalizedLocks.push({
+        id: lockId,
+        type: 'number',
+        title: lockTitle || label,
+        subject: lockSubject,
+        prompt,
+        clueText,
+        clueImageUrl,
+        explanation,
+        hints,
+        wrongPenaltySec,
+        solution: parsedSol,
+        tolerance,
+        unit: asNonEmptyString(lk.unit, 24) || undefined,
+        placeholder: asNonEmptyString(lk.placeholder, 60) || undefined,
+      });
+    } else if (type === 'choice' || type === 'multiselect') {
+      const options: EscapeOptionItem[] = [];
+      const seenOptIds = new Set<string>();
+      if (Array.isArray(lk.options)) {
+        lk.options.slice(0, 8).forEach((rawOpt, oIdx) => {
+          if (!rawOpt || typeof rawOpt !== 'object') return;
+          const oo = rawOpt as Record<string, unknown>;
+          const optLabel = asNonEmptyString(oo.label, 140);
+          if (!optLabel) return;
+          const rawOId = asNonEmptyString(oo.id, 48) || `opt-${idx + 1}-${oIdx + 1}`;
+          const oId = seenOptIds.has(rawOId) ? `${rawOId}-${oIdx + 1}` : rawOId;
+          seenOptIds.add(oId);
+          options.push({ id: oId, label: optLabel });
+        });
+      }
+      if (options.length < 2) {
+        errors.push(`${label}: indica al menos 2 opciones.`);
+        return;
+      }
+      if (type === 'choice') {
+        const correctOptionId = asNonEmptyString(lk.correctOptionId, 48);
+        if (!options.some((o) => o.id === correctOptionId)) {
+          errors.push(`${label}: debes seleccionar cuál es la opción correcta.`);
+          return;
+        }
+        normalizedLocks.push({
+          id: lockId,
+          type: 'choice',
+          title: lockTitle || label,
+          subject: lockSubject,
+          prompt,
+          clueText,
+          clueImageUrl,
+          explanation,
+          hints,
+          wrongPenaltySec,
+          options,
+          correctOptionId,
+        });
+      } else {
+        const rawIds = Array.isArray(lk.correctOptionIds) ? lk.correctOptionIds : [];
+        const correctOptionIds = [
+          ...new Set(
+            rawIds
+              .map((v) => asNonEmptyString(v, 48))
+              .filter((id) => options.some((o) => o.id === id)),
+          ),
+        ];
+        if (correctOptionIds.length === 0) {
+          errors.push(`${label}: marca al menos una opción correcta.`);
+          return;
+        }
+        normalizedLocks.push({
+          id: lockId,
+          type: 'multiselect',
+          title: lockTitle || label,
+          subject: lockSubject,
+          prompt,
+          clueText,
+          clueImageUrl,
+          explanation,
+          hints,
+          wrongPenaltySec,
+          options,
+          correctOptionIds,
+        });
+      }
+    } else if (type === 'fill') {
+      const template = asNonEmptyString(lk.template, 500);
+      const { blankCount } = splitFillTemplate(template);
+      if (blankCount < 1 || blankCount > 6) {
+        errors.push(
+          `${label}: la frase debe incluir entre 1 y 6 huecos con el formato {{hueco}}.`,
+        );
+        return;
+      }
+      const rawAns = Array.isArray(lk.answers) ? lk.answers : [];
+      const answers = rawAns
+        .slice(0, blankCount)
+        .map((a) => asNonEmptyString(a, 120));
+      if (
+        answers.length !== blankCount ||
+        answers.some((a) => !normalizeTextAnswer(a))
+      ) {
+        errors.push(
+          `${label}: indica una respuesta válida para cada hueco ({{hueco}}).`,
+        );
+        return;
+      }
+      normalizedLocks.push({
+        id: lockId,
+        type: 'fill',
+        title: lockTitle || label,
+        subject: lockSubject,
+        prompt,
+        clueText,
+        clueImageUrl,
+        explanation,
+        hints,
+        wrongPenaltySec,
+        template,
+        answers,
       });
     } else {
       errors.push(`${label}: tipo de candado no reconocido (${String(type)}).`);

@@ -1,4 +1,15 @@
-export type EscapeLockType = 'code' | 'word' | 'order' | 'match';
+export type EscapeLockType =
+  | 'code'
+  | 'word'
+  | 'number'
+  | 'choice'
+  | 'multiselect'
+  | 'fill'
+  | 'order'
+  | 'match';
+
+export const ESCAPE_MIN_LOCKS = 2;
+export const ESCAPE_MAX_LOCKS = 20;
 
 export type EscapeRoomPhase = 'lobby' | 'playing' | 'finished';
 
@@ -54,9 +65,46 @@ export interface EscapeMatchLock extends EscapeLockBase {
   pairs: EscapeMatchPair[];
 }
 
+export interface EscapeOptionItem {
+  id: string;
+  label: string;
+}
+
+export interface EscapeChoiceLock extends EscapeLockBase {
+  type: 'choice';
+  options: EscapeOptionItem[];
+  correctOptionId: string;
+}
+
+export interface EscapeMultiSelectLock extends EscapeLockBase {
+  type: 'multiselect';
+  options: EscapeOptionItem[];
+  correctOptionIds: string[];
+}
+
+export interface EscapeNumberLock extends EscapeLockBase {
+  type: 'number';
+  solution: number;
+  tolerance: number;
+  unit?: string;
+  placeholder?: string;
+}
+
+export interface EscapeFillLock extends EscapeLockBase {
+  type: 'fill';
+  /** Texto con marcadores {{hueco}} (de 1 a 6 huecos). */
+  template: string;
+  /** Lista de respuestas válidas por hueco (separadas por "|" si hay sinónimos). */
+  answers: string[];
+}
+
 export type EscapeLock =
   | EscapeCodeLock
   | EscapeWordLock
+  | EscapeNumberLock
+  | EscapeChoiceLock
+  | EscapeMultiSelectLock
+  | EscapeFillLock
   | EscapeOrderLock
   | EscapeMatchLock;
 
@@ -114,15 +162,47 @@ export interface EscapePublicMatchLock extends EscapePublicLockBase {
   rightItems: { id: string; label: string }[];
 }
 
+export interface EscapePublicChoiceLock extends EscapePublicLockBase {
+  type: 'choice';
+  options: EscapeOptionItem[];
+}
+
+export interface EscapePublicMultiSelectLock extends EscapePublicLockBase {
+  type: 'multiselect';
+  options: EscapeOptionItem[];
+  expectedCountHint?: number;
+}
+
+export interface EscapePublicNumberLock extends EscapePublicLockBase {
+  type: 'number';
+  unit?: string;
+  placeholder: string;
+}
+
+export interface EscapePublicFillLock extends EscapePublicLockBase {
+  type: 'fill';
+  /** Segmentos de texto alternando con los huecos (segments.length === blankCount + 1). */
+  segments: string[];
+  blankCount: number;
+}
+
 export type EscapePublicLock =
   | EscapePublicCodeLock
   | EscapePublicWordLock
+  | EscapePublicNumberLock
+  | EscapePublicChoiceLock
+  | EscapePublicMultiSelectLock
+  | EscapePublicFillLock
   | EscapePublicOrderLock
   | EscapePublicMatchLock;
 
 export type EscapeLockSubmission =
   | { type: 'code'; value: string }
   | { type: 'word'; value: string }
+  | { type: 'number'; value: string }
+  | { type: 'choice'; optionId: string }
+  | { type: 'multiselect'; optionIds: string[] }
+  | { type: 'fill'; values: string[] }
   | { type: 'order'; orderedIds: string[] }
   | { type: 'match'; links: Record<string, string> };
 

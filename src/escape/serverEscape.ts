@@ -1118,7 +1118,7 @@ export function attachEscapeRoutes(
 
   const escapeWss = new WebSocketServer({
     noServer: true,
-    maxPayload: 256 * 1024,
+    maxPayload: 512 * 1024,
   });
 
   escapeWss.on('connection', (ws, req) => {

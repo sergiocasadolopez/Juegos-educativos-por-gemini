@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import { DEFAULT_ESCAPE_PACKS } from '../../escape/defaultPacks';
 import {
+  ALL_ESCAPE_LOCK_TYPES,
   ESCAPE_DEFAULT_HINT_PENALTY_SEC,
   ESCAPE_DEFAULT_WRONG_PENALTY_SEC,
   lockTypeLabel,
+  splitFillTemplate,
 } from '../../escape/escapeLogic';
 import {
   parseEscapePackJson,
@@ -22,10 +24,12 @@ import {
   slugifyEscapeFilename,
   validateAndNormalizeEscapePack,
 } from '../../escape/packFormat';
-import type {
-  EscapeLock,
-  EscapeLockType,
-  EscapePack,
+import {
+  ESCAPE_MAX_LOCKS,
+  ESCAPE_MIN_LOCKS,
+  type EscapeLock,
+  type EscapeLockType,
+  type EscapePack,
 } from '../../escape/protocol';
 
 interface EscapeEditorProps {
@@ -68,6 +72,54 @@ function createBlankLock(type: EscapeLockType, index: number): EscapeLock {
         type: 'word',
         acceptedAnswers: ['respuesta'],
         placeholder: 'Palabra clave',
+      };
+    case 'number':
+      return {
+        ...base,
+        type: 'number',
+        solution: 10,
+        tolerance: 0,
+        unit: '',
+        placeholder: 'Ej.: 10,5',
+      };
+    case 'choice': {
+      const id1 = `op-${Date.now()}-1`;
+      const id2 = `op-${Date.now()}-2`;
+      const id3 = `op-${Date.now()}-3`;
+      return {
+        ...base,
+        type: 'choice',
+        options: [
+          { id: id1, label: 'Opción correcta' },
+          { id: id2, label: 'Opción distractora 1' },
+          { id: id3, label: 'Opción distractora 2' },
+        ],
+        correctOptionId: id1,
+      };
+    }
+    case 'multiselect': {
+      const id1 = `ms-${Date.now()}-1`;
+      const id2 = `ms-${Date.now()}-2`;
+      const id3 = `ms-${Date.now()}-3`;
+      const id4 = `ms-${Date.now()}-4`;
+      return {
+        ...base,
+        type: 'multiselect',
+        options: [
+          { id: id1, label: 'Respuesta correcta A' },
+          { id: id2, label: 'Respuesta correcta B' },
+          { id: id3, label: 'Distractor 1' },
+          { id: id4, label: 'Distractor 2' },
+        ],
+        correctOptionIds: [id1, id2],
+      };
+    }
+    case 'fill':
+      return {
+        ...base,
+        type: 'fill',
+        template: 'El agua está formada por {{hueco}} e {{hueco}}.',
+        answers: ['hidrógeno|hidrogeno', 'oxígeno|oxigeno'],
       };
     case 'order':
       return {
@@ -129,14 +181,14 @@ export function EscapeEditor({ onBack }: EscapeEditorProps) {
   };
 
   const addLock = (type: EscapeLockType) => {
-    if (pack.locks.length >= 8) return;
+    if (pack.locks.length >= ESCAPE_MAX_LOCKS) return;
     const created = createBlankLock(type, pack.locks.length);
     setPack((prev) => ({ ...prev, locks: [...prev.locks, created] }));
     setSelectedIdx(pack.locks.length);
   };
 
   const removeLock = (idx: number) => {
-    if (pack.locks.length <= 2) return;
+    if (pack.locks.length <= ESCAPE_MIN_LOCKS) return;
     setPack((prev) => ({
       ...prev,
       locks: prev.locks.filter((_, i) => i !== idx),
@@ -353,79 +405,88 @@ export function EscapeEditor({ onBack }: EscapeEditorProps) {
           <div className="space-y-3">
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-600 pb-1">
-                <span>Candados ({pack.locks.length}/8)</span>
+                <span>
+                  Candados ({pack.locks.length}/{ESCAPE_MAX_LOCKS})
+                </span>
               </div>
-              {pack.locks.map((lk, idx) => (
-                <div
-                  key={lk.id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 cursor-pointer transition ${
-                    idx === selectedIdx
-                      ? 'border-teal-600 bg-teal-50'
-                      : 'border-slate-200 bg-slate-50 hover:border-slate-300'
-                  }`}
-                  onClick={() => setSelectedIdx(idx)}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-teal-800">
-                      C{idx + 1} · {lockTypeLabel(lk.type)}
+              <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
+                {pack.locks.map((lk, idx) => (
+                  <div
+                    key={lk.id}
+                    className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 cursor-pointer transition ${
+                      idx === selectedIdx
+                        ? 'border-teal-600 bg-teal-50'
+                        : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                    }`}
+                    onClick={() => setSelectedIdx(idx)}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-teal-800">
+                        C{idx + 1} · {lockTypeLabel(lk.type)}
+                      </div>
+                      <div className="text-sm font-semibold truncate">{lk.title}</div>
                     </div>
-                    <div className="text-sm font-semibold truncate">{lk.title}</div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          moveLock(idx, -1);
+                        }}
+                        disabled={idx === 0}
+                        aria-label="Subir candado"
+                        className="p-1.5 text-slate-500 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          moveLock(idx, 1);
+                        }}
+                        disabled={idx === pack.locks.length - 1}
+                        aria-label="Bajar candado"
+                        className="p-1.5 text-slate-500 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeLock(idx);
+                        }}
+                        disabled={pack.locks.length <= ESCAPE_MIN_LOCKS}
+                        aria-label="Eliminar candado"
+                        className="p-1.5 text-rose-500 hover:text-rose-700 disabled:opacity-30 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-0.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveLock(idx, -1);
-                      }}
-                      disabled={idx === 0}
-                      aria-label="Subir candado"
-                      className="p-1.5 text-slate-500 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveLock(idx, 1);
-                      }}
-                      disabled={idx === pack.locks.length - 1}
-                      aria-label="Bajar candado"
-                      className="p-1.5 text-slate-500 hover:text-slate-900 disabled:opacity-30 cursor-pointer"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeLock(idx);
-                      }}
-                      disabled={pack.locks.length <= 2}
-                      aria-label="Eliminar candado"
-                      className="p-1.5 text-rose-500 hover:text-rose-700 disabled:opacity-30 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-              <div className="text-xs font-semibold text-slate-600">Añadir candado</div>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                <span>Añadir candado</span>
+                <span className="font-mono text-[11px] text-slate-400">
+                  Máx. {ESCAPE_MAX_LOCKS}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-2">
-                {(['code', 'word', 'order', 'match'] as EscapeLockType[]).map((type) => (
+                {ALL_ESCAPE_LOCK_TYPES.map((type) => (
                   <button
                     key={type}
                     type="button"
-                    disabled={pack.locks.length >= 8}
+                    disabled={pack.locks.length >= ESCAPE_MAX_LOCKS}
                     onClick={() => addLock(type)}
-                    className="min-h-[40px] inline-flex items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 hover:border-teal-500 hover:bg-teal-50 disabled:opacity-40 cursor-pointer"
+                    className="min-h-[42px] inline-flex items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-2 text-xs font-semibold text-slate-800 hover:border-teal-500 hover:bg-teal-50 disabled:opacity-40 cursor-pointer text-center leading-tight"
                   >
-                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                    {lockTypeLabel(type)}
+                    <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{lockTypeLabel(type)}</span>
                   </button>
                 ))}
               </div>
@@ -543,6 +604,315 @@ export function EscapeEditor({ onBack }: EscapeEditorProps) {
                   />
                 </div>
               )}
+
+              {activeLock.type === 'number' && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Valor exacto
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={Number.isFinite(activeLock.solution) ? activeLock.solution : 0}
+                      onChange={(e) =>
+                        updateLock((l) =>
+                          l.type === 'number'
+                            ? { ...l, solution: Number(e.target.value) }
+                            : l,
+                        )
+                      }
+                      className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 font-mono font-bold tabular-nums"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Margen permitido (±)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={Number.isFinite(activeLock.tolerance) ? activeLock.tolerance : 0}
+                      onChange={(e) =>
+                        updateLock((l) =>
+                          l.type === 'number'
+                            ? { ...l, tolerance: Math.max(0, Number(e.target.value) || 0) }
+                            : l,
+                        )
+                      }
+                      className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 font-mono tabular-nums"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Unidad (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej.: m/s, kg, €"
+                      value={activeLock.unit ?? ''}
+                      onChange={(e) =>
+                        updateLock((l) =>
+                          l.type === 'number' ? { ...l, unit: e.target.value } : l,
+                        )
+                      }
+                      className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-sm"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {activeLock.type === 'choice' && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                  <div className="text-xs font-semibold text-slate-700">
+                    Opciones (marca el círculo de la única respuesta correcta)
+                  </div>
+                  {activeLock.options.map((opt, idx) => (
+                    <div key={opt.id} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`choice-correct-${activeLock.id}`}
+                        checked={activeLock.correctOptionId === opt.id}
+                        onChange={() =>
+                          updateLock((l) =>
+                            l.type === 'choice' ? { ...l, correctOptionId: opt.id } : l,
+                          )
+                        }
+                        aria-label={`Marcar opción ${idx + 1} como correcta`}
+                        className="w-4 h-4 accent-teal-700 cursor-pointer shrink-0"
+                      />
+                      <input
+                        type="text"
+                        value={opt.label}
+                        onChange={(e) =>
+                          updateLock((l) =>
+                            l.type === 'choice'
+                              ? {
+                                  ...l,
+                                  options: l.options.map((x, i) =>
+                                    i === idx ? { ...x, label: e.target.value } : x,
+                                  ),
+                                }
+                              : l,
+                          )
+                        }
+                        className="flex-1 min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                      />
+                      <button
+                        type="button"
+                        disabled={activeLock.options.length <= 2}
+                        onClick={() =>
+                          updateLock((l) => {
+                            if (l.type !== 'choice') return l;
+                            const nextOpts = l.options.filter((_, i) => i !== idx);
+                            const nextCorrect =
+                              l.correctOptionId === opt.id
+                                ? nextOpts[0]?.id ?? ''
+                                : l.correctOptionId;
+                            return { ...l, options: nextOpts, correctOptionId: nextCorrect };
+                          })
+                        }
+                        aria-label="Eliminar opción"
+                        className="p-2 text-rose-500 disabled:opacity-30 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={activeLock.options.length >= 8}
+                    onClick={() =>
+                      updateLock((l) =>
+                        l.type === 'choice'
+                          ? {
+                              ...l,
+                              options: [
+                                ...l.options,
+                                { id: `op-${Date.now()}`, label: 'Nueva opción' },
+                              ],
+                            }
+                          : l,
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Añadir opción
+                  </button>
+                </div>
+              )}
+
+              {activeLock.type === 'multiselect' && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                  <div className="text-xs font-semibold text-slate-700">
+                    Opciones (marca TODAS las casillas correctas)
+                  </div>
+                  {activeLock.options.map((opt, idx) => {
+                    const checked = activeLock.correctOptionIds.includes(opt.id);
+                    return (
+                      <div key={opt.id} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            updateLock((l) => {
+                              if (l.type !== 'multiselect') return l;
+                              const nextIds = e.target.checked
+                                ? [...new Set([...l.correctOptionIds, opt.id])]
+                                : l.correctOptionIds.filter((id) => id !== opt.id);
+                              return { ...l, correctOptionIds: nextIds };
+                            })
+                          }
+                          aria-label={`Marcar opción ${idx + 1} como correcta`}
+                          className="w-4 h-4 accent-teal-700 cursor-pointer shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={opt.label}
+                          onChange={(e) =>
+                            updateLock((l) =>
+                              l.type === 'multiselect'
+                                ? {
+                                    ...l,
+                                    options: l.options.map((x, i) =>
+                                      i === idx ? { ...x, label: e.target.value } : x,
+                                    ),
+                                  }
+                                : l,
+                            )
+                          }
+                          className="flex-1 min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                        />
+                        <button
+                          type="button"
+                          disabled={activeLock.options.length <= 2}
+                          onClick={() =>
+                            updateLock((l) => {
+                              if (l.type !== 'multiselect') return l;
+                              return {
+                                ...l,
+                                options: l.options.filter((_, i) => i !== idx),
+                                correctOptionIds: l.correctOptionIds.filter(
+                                  (id) => id !== opt.id,
+                                ),
+                              };
+                            })
+                          }
+                          aria-label="Eliminar opción"
+                          className="p-2 text-rose-500 disabled:opacity-30 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    disabled={activeLock.options.length >= 8}
+                    onClick={() =>
+                      updateLock((l) =>
+                        l.type === 'multiselect'
+                          ? {
+                              ...l,
+                              options: [
+                                ...l.options,
+                                { id: `ms-${Date.now()}`, label: 'Nueva opción' },
+                              ],
+                            }
+                          : l,
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Añadir opción
+                  </button>
+                </div>
+              )}
+
+              {activeLock.type === 'fill' && (() => {
+                const { blankCount } = splitFillTemplate(activeLock.template);
+                const syncAnswers = (tpl: string, existing: string[]) => {
+                  const count = splitFillTemplate(tpl).blankCount;
+                  return Array.from({ length: count }, (_, i) => existing[i] ?? '');
+                };
+                return (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-semibold text-slate-700">
+                        Texto con marcadores {'{{hueco}}'} (entre 1 y 6 huecos)
+                      </label>
+                      <button
+                        type="button"
+                        disabled={blankCount >= 6}
+                        onClick={() =>
+                          updateLock((l) => {
+                            if (l.type !== 'fill') return l;
+                            const nextTpl = `${l.template} {{hueco}}`;
+                            return {
+                              ...l,
+                              template: nextTpl,
+                              answers: syncAnswers(nextTpl, l.answers),
+                            };
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 disabled:opacity-40 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Insertar {'{{hueco}}'}
+                      </button>
+                    </div>
+                    <textarea
+                      rows={3}
+                      value={activeLock.template}
+                      onChange={(e) => {
+                        const nextTpl = e.target.value;
+                        updateLock((l) =>
+                          l.type === 'fill'
+                            ? {
+                                ...l,
+                                template: nextTpl,
+                                answers: syncAnswers(nextTpl, l.answers),
+                              }
+                            : l,
+                        );
+                      }}
+                      className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm"
+                    />
+                    <div className="space-y-2">
+                      <div className="text-xs font-semibold text-slate-700">
+                        Respuestas por hueco ({blankCount} detectados · usa «|» para sinónimos)
+                      </div>
+                      {blankCount === 0 && (
+                        <p className="text-xs text-rose-600">
+                          Añade al menos un marcador {'{{hueco}}'} en el texto.
+                        </p>
+                      )}
+                      {Array.from({ length: Math.min(blankCount, 6) }, (_, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold w-16 text-slate-500 shrink-0">
+                            Hueco {idx + 1}:
+                          </span>
+                          <input
+                            type="text"
+                            placeholder="Ej.: oxígeno|oxigeno"
+                            value={activeLock.answers[idx] ?? ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              updateLock((l) => {
+                                if (l.type !== 'fill') return l;
+                                const nextAns = syncAnswers(l.template, l.answers);
+                                nextAns[idx] = val;
+                                return { ...l, answers: nextAns };
+                              });
+                            }}
+                            className="flex-1 min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {activeLock.type === 'order' && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">

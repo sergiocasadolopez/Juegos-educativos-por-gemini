@@ -31,11 +31,49 @@ export function lockTypeLabel(type: EscapeLockType): string {
       return 'Código';
     case 'word':
       return 'Palabra clave';
+    case 'number':
+      return 'Cálculo numérico';
+    case 'choice':
+      return 'Opción múltiple';
+    case 'multiselect':
+      return 'Selección múltiple';
+    case 'fill':
+      return 'Completar huecos';
     case 'order':
       return 'Secuencia';
     case 'match':
       return 'Conexiones';
   }
+}
+
+export const ALL_ESCAPE_LOCK_TYPES: EscapeLockType[] = [
+  'code',
+  'word',
+  'number',
+  'choice',
+  'multiselect',
+  'fill',
+  'order',
+  'match',
+];
+
+export function parseDecimalNumber(raw: string): number | null {
+  const cleaned = raw.trim().replace(/\s+/g, '').replace(',', '.');
+  if (!cleaned) return null;
+  if (!/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(cleaned)) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+export function splitFillTemplate(template: string): {
+  segments: string[];
+  blankCount: number;
+} {
+  const segments = template.split(/\{\{[^}]*\}\}/g);
+  return {
+    segments,
+    blankCount: Math.max(0, segments.length - 1),
+  };
 }
 
 export function pluralizeEs(
@@ -172,6 +210,112 @@ export function checkLockAttempt(
       };
     }
 
+    case 'number': {
+      if (attempt.type !== 'number') {
+        return { ok: false, message: 'El formato de la respuesta no coincide con el candado.' };
+      }
+      const parsed = parseDecimalNumber(attempt.value ?? '');
+      if (parsed === null) {
+        return { ok: false, message: 'Introduce un número válido (puedes usar coma o punto decimal).' };
+      }
+      const tolerance = Math.max(0, lock.tolerance ?? 0);
+      const diff = Math.abs(parsed - lock.solution);
+      if (diff <= tolerance + 1e-9) {
+        return {
+          ok: true,
+          message:
+            diff < 1e-9
+              ? 'Candado abierto. Cálculo exacto.'
+              : 'Candado abierto. Resultado dentro del margen aceptado.',
+        };
+      }
+      return {
+        ok: false,
+        message: 'El valor numérico no coincide con el esperado. Revisa el cálculo o las unidades.',
+      };
+    }
+
+    case 'choice': {
+      if (attempt.type !== 'choice') {
+        return { ok: false, message: 'El formato de la respuesta no coincide con el candado.' };
+      }
+      if (!attempt.optionId) {
+        return { ok: false, message: 'Selecciona una opción antes de comprobar el candado.' };
+      }
+      if (attempt.optionId === lock.correctOptionId) {
+        return { ok: true, message: 'Candado abierto. Opción correcta.' };
+      }
+      return { ok: false, message: 'Esa opción no es correcta. Vuelve a leer el enunciado.' };
+    }
+
+    case 'multiselect': {
+      if (attempt.type !== 'multiselect') {
+        return { ok: false, message: 'El formato de la respuesta no coincide con el candado.' };
+      }
+      const selected = Array.isArray(attempt.optionIds)
+        ? [...new Set(attempt.optionIds)]
+        : [];
+      if (selected.length === 0) {
+        return { ok: false, message: 'Marca al menos una opción antes de comprobar.' };
+      }
+      const expectedSet = new Set(lock.correctOptionIds);
+      const validHits = selected.filter((id) => expectedSet.has(id)).length;
+      const wrongPicks = selected.filter((id) => !expectedSet.has(id)).length;
+      if (validHits === expectedSet.size && wrongPicks === 0) {
+        return {
+          ok: true,
+          matchedCount: validHits,
+          totalCount: expectedSet.size,
+          message: 'Candado abierto. Has marcado exactamente todas las opciones correctas.',
+        };
+      }
+      return {
+        ok: false,
+        matchedCount: validHits,
+        totalCount: expectedSet.size,
+        message:
+          wrongPicks > 0
+            ? `Hay opciones incorrectas o faltan respuestas (${validHits}/${expectedSet.size} correctas marcadas).`
+            : `Te faltan opciones correctas por marcar (${validHits}/${expectedSet.size}).`,
+      };
+    }
+
+    case 'fill': {
+      if (attempt.type !== 'fill') {
+        return { ok: false, message: 'El formato de la respuesta no coincide con el candado.' };
+      }
+      const values = Array.isArray(attempt.values) ? attempt.values : [];
+      if (values.length !== lock.answers.length) {
+        return { ok: false, message: 'Rellena todos los huecos antes de comprobar el candado.' };
+      }
+      if (values.some((v) => !normalizeTextAnswer(v ?? ''))) {
+        return { ok: false, message: 'Completa todos los huecos vacíos antes de comprobar.' };
+      }
+      let matched = 0;
+      for (let i = 0; i < lock.answers.length; i++) {
+        const accepted = lock.answers[i]
+          .split('|')
+          .map((s) => normalizeTextAnswer(s))
+          .filter(Boolean);
+        const given = normalizeTextAnswer(values[i] ?? '');
+        if (accepted.includes(given)) matched += 1;
+      }
+      if (matched === lock.answers.length) {
+        return {
+          ok: true,
+          matchedCount: matched,
+          totalCount: lock.answers.length,
+          message: 'Candado abierto. Todos los huecos son correctos.',
+        };
+      }
+      return {
+        ok: false,
+        matchedCount: matched,
+        totalCount: lock.answers.length,
+        message: `${matched} de ${lock.answers.length} huecos correctos. Revisa los términos y vuelve a intentarlo.`,
+      };
+    }
+
     case 'match': {
       if (attempt.type !== 'match') {
         return { ok: false, message: 'El formato de la respuesta no coincide con el candado.' };
@@ -270,6 +414,21 @@ export function buildLockSolutionSummary(lock: EscapeLock): string {
       return lock.solution;
     case 'word':
       return lock.acceptedAnswers.join(' / ');
+    case 'number':
+      return `${lock.solution}${lock.unit ? ` ${lock.unit}` : ''}${
+        lock.tolerance > 0 ? ` (±${lock.tolerance})` : ''
+      }`;
+    case 'choice': {
+      const found = lock.options.find((o) => o.id === lock.correctOptionId);
+      return found ? found.label : lock.correctOptionId;
+    }
+    case 'multiselect':
+      return lock.options
+        .filter((o) => lock.correctOptionIds.includes(o.id))
+        .map((o) => o.label)
+        .join(' · ');
+    case 'fill':
+      return lock.answers.map((a, i) => `[${i + 1}] ${a.replace(/\|/g, ' / ')}`).join(' · ');
     case 'order':
       return lock.items.map((it, idx) => `${idx + 1}. ${it.label}`).join(' → ');
     case 'match':

@@ -7,9 +7,9 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
     title: 'Laboratorio de Ciencias (Demo)',
     subject: 'Física, Química y Biología',
     description:
-      'La puerta de seguridad del laboratorio se ha bloqueado. Resuelve cinco enigmas de código, palabra clave, secuencia y conexiones para salir antes de que acabe el tiempo.',
+      'La puerta de seguridad del laboratorio se ha bloqueado. Supera ocho candados distintos (código, palabra, cálculo, opción múltiple, selección múltiple, huecos, secuencia y conexiones) para salir antes de que acabe el tiempo.',
     level: 'ESO / Bachillerato',
-    defaultDurationSec: 1200,
+    defaultDurationSec: 1500,
     defaultWrongPenaltySec: 15,
     locks: [
       {
@@ -61,9 +61,102 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
         ],
       },
       {
-        id: 'lab-3-metodo',
+        id: 'lab-3-densidad',
+        type: 'number',
+        title: 'Puerta 3: Densidad de la muestra',
+        subject: 'Física y Química',
+        prompt:
+          'Una muestra mineral tiene una masa de 250 g y ocupa un volumen de 100 cm³. Introduce su densidad para calibrar la balanza.',
+        clueText: 'Fórmula de la densidad: masa dividida entre volumen.',
+        solution: 2.5,
+        tolerance: 0.05,
+        unit: 'g/cm³',
+        placeholder: 'Ej.: 2,5',
+        wrongPenaltySec: 15,
+        explanation: 'La densidad se calcula como ρ = m / V = 250 g / 100 cm³ = 2,5 g/cm³.',
+        hints: [
+          {
+            id: 'h-lab-3-den-a',
+            text: 'Divide 250 entre 100. Puedes escribir coma o punto decimal.',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'lab-4-estado',
+        type: 'choice',
+        title: 'Puerta 4: Cambio de estado',
+        subject: 'Física',
+        prompt:
+          'El hielo seco pasa directamente de estado sólido a gas sin pasar por líquido. ¿Qué nombre recibe este cambio de estado?',
+        wrongPenaltySec: 15,
+        explanation:
+          'El paso directo de sólido a gas se denomina sublimación (y el inverso, sublimación inversa o deposición).',
+        options: [
+          { id: 'op-sub', label: 'Sublimación' },
+          { id: 'op-con', label: 'Condensación' },
+          { id: 'op-fus', label: 'Fusión' },
+          { id: 'op-sol', label: 'Solidificación' },
+        ],
+        correctOptionId: 'op-sub',
+        hints: [
+          {
+            id: 'h-lab-4-est-a',
+            text: 'No es fusión porque no aparece ningún líquido intermedio.',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'lab-5-gases',
+        type: 'multiselect',
+        title: 'Puerta 5: Selector de gases nobles',
+        subject: 'Química',
+        prompt:
+          'Para purgar la cámara debes activar únicamente las válvulas correspondientes a gases nobles (grupo 18 de la tabla periódica).',
+        wrongPenaltySec: 15,
+        explanation:
+          'El helio (He), el neón (Ne) y el argón (Ar) son gases nobles; el oxígeno y el nitrógeno no pertenecen al grupo 18.',
+        options: [
+          { id: 'gn-he', label: 'Helio (He)' },
+          { id: 'gn-o', label: 'Oxígeno (O)' },
+          { id: 'gn-ne', label: 'Neón (Ne)' },
+          { id: 'gn-n', label: 'Nitrógeno (N)' },
+          { id: 'gn-ar', label: 'Argón (Ar)' },
+        ],
+        correctOptionIds: ['gn-he', 'gn-ne', 'gn-ar'],
+        hints: [
+          {
+            id: 'h-lab-5-gn-a',
+            text: 'Hay exactamente tres gases nobles en la lista y ninguno forma el aire que más respiramos.',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'lab-6-newton',
+        type: 'fill',
+        title: 'Puerta 6: Principio de la dinámica',
+        subject: 'Física',
+        prompt:
+          'Completa el enunciado de la ley que desbloquea los pistones de la compuerta.',
+        template:
+          'Según la segunda ley de {{hueco}}, la {{hueco}} neta es igual al producto de la {{hueco}} por la aceleración.',
+        answers: ['newton', 'fuerza', 'masa'],
+        wrongPenaltySec: 15,
+        explanation: 'La segunda ley de Newton establece que F = m · a (fuerza = masa × aceleración).',
+        hints: [
+          {
+            id: 'h-lab-6-nw-a',
+            text: 'La fórmula abreviada es F = m · a, formulada por Isaac...',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'lab-7-metodo',
         type: 'order',
-        title: 'Puerta 3: Protocolo del método científico',
+        title: 'Puerta 7: Protocolo del método científico',
         subject: 'Física',
         prompt:
           'Ordena las fases del método científico desde la primera hasta la última para reactivar la consola.',
@@ -86,13 +179,13 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
         ],
       },
       {
-        id: 'lab-4-unidades',
+        id: 'lab-8-unidades',
         type: 'match',
-        title: 'Puerta 4: Panel de unidades del SI',
+        title: 'Puerta 8: Panel de unidades del SI',
         subject: 'Física',
         prompt:
-          'Conecta cada magnitud física con su unidad oficial en el Sistema Internacional para equilibrar el circuito.',
-        clueText: 'Cuatro cables, cuatro magnitudes fundamentales o derivadas.',
+          'Conecta cada magnitud física con su unidad oficial en el Sistema Internacional para abrir la salida final.',
+        clueText: 'Cuatro cables, cuatro magnitudes físicas fundamentales o derivadas.',
         wrongPenaltySec: 15,
         explanation:
           'El SI unifica medidas en ciencia: fuerza en newton, energía en julio, potencia en vatio y presión en pascal.',
@@ -115,33 +208,6 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
           },
         ],
       },
-      {
-        id: 'lab-5-matematica',
-        type: 'code',
-        title: 'Puerta 5: Ecuación de salida',
-        subject: 'Matemáticas',
-        prompt:
-          'Última cerradura: si un triángulo rectángulo tiene catetos de 3 m y 4 m, y la clave es «hipotenusa × área», ¿qué número abre la puerta?',
-        clueText: 'Calcula primero la hipotenusa (Teorema de Pitágoras) y luego el área (base × altura / 2).',
-        numericOnly: true,
-        solution: '30',
-        placeholder: 'Resultado numérico',
-        wrongPenaltySec: 20,
-        explanation:
-          'La hipotenusa vale √(3² + 4²) = 5 m y el área vale (3 × 4) / 2 = 6 m². El producto 5 × 6 = 30 abre el laboratorio.',
-        hints: [
-          {
-            id: 'h-lab-5-a',
-            text: '3, 4 y 5 forman una terna pitagórica clásica.',
-            penaltySec: 45,
-          },
-          {
-            id: 'h-lab-5-b',
-            text: 'No olvides dividir entre 2 al calcular el área del triángulo.',
-            penaltySec: 60,
-          },
-        ],
-      },
     ],
   },
   {
@@ -150,7 +216,7 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
     title: 'Archivo de Historia y Geografía',
     subject: 'Historia y Geografía',
     description:
-      'Un mapa desaparecido se esconde tras cuatro archivadores sellados. Cruza fechas, continentes, capitales y causas históricas.',
+      'Un mapa desaparecido se esconde tras seis archivadores sellados. Cruza fechas, continentes, capitales, meridianos y fuentes históricas.',
     level: '2.º - 4.º ESO',
     defaultDurationSec: 1200,
     defaultWrongPenaltySec: 15,
@@ -244,6 +310,50 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
           },
         ],
       },
+      {
+        id: 'hg-5-meridiano',
+        type: 'choice',
+        title: 'Archivador 5: Meridiano de referencia',
+        subject: 'Geografía',
+        prompt:
+          '¿Por qué ciudad europea pasa el meridiano 0° que sirve como referencia internacional para los husos horarios?',
+        wrongPenaltySec: 15,
+        explanation:
+          'El meridiano de Greenwich atraviesa el Real Observatorio situado al sureste de Londres.',
+        options: [
+          { id: 'hg-lon', label: 'Londres (Greenwich)' },
+          { id: 'hg-par', label: 'París' },
+          { id: 'hg-mad', label: 'Madrid' },
+          { id: 'hg-rom', label: 'Roma' },
+        ],
+        correctOptionId: 'hg-lon',
+        hints: [
+          {
+            id: 'h-hg-5-a',
+            text: 'El meridiano lleva el nombre de un barrio de la capital del Reino Unido.',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'hg-6-hueco',
+        type: 'fill',
+        title: 'Archivador 6: Carta de navegación',
+        subject: 'Historia',
+        prompt: 'Completa los dos datos que faltan en la ficha del descubrimiento de América.',
+        template:
+          'La expedición de Cristóbal {{hueco}} llegó al continente americano en el año {{hueco}}.',
+        answers: ['colon|colón', '1492'],
+        wrongPenaltySec: 15,
+        explanation: 'Cristóbal Colón arribó a América el 12 de octubre de 1492.',
+        hints: [
+          {
+            id: 'h-hg-6-a',
+            text: 'Ocurrió a finales del siglo XV, ocho años antes de 1500.',
+            penaltySec: 45,
+          },
+        ],
+      },
     ],
   },
   {
@@ -252,7 +362,7 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
     title: 'Cámara de Lengua, Inglés y Filosofía',
     subject: 'Humanidades',
     description:
-      'Cuatro manuscritos encriptados protegen el ensayo final. Descifra figuras retóricas, verbos irregulares y conceptos filosóficos.',
+      'Seis manuscritos encriptados protegen el ensayo final. Descifra figuras retóricas, verbos irregulares, conceptos filosóficos y estructura textual.',
     level: '3.º ESO - Bachillerato',
     defaultDurationSec: 1200,
     defaultWrongPenaltySec: 15,
@@ -341,6 +451,50 @@ export const DEFAULT_ESCAPE_PACKS: EscapePack[] = [
           {
             id: 'h-lf-4-a',
             text: 'Suma (2 × 4) + (2 × 3).',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'lf-5-multi',
+        type: 'multiselect',
+        title: 'Manuscrito 5: Palabras agudas',
+        subject: 'Lengua',
+        prompt:
+          'Marca TODAS las palabras cuya sílaba tónica es la última (palabras agudas).',
+        wrongPenaltySec: 15,
+        explanation:
+          '«Canción», «reloj» y «café» son agudas; «árbol» es llana y «música» es esdrújula.',
+        options: [
+          { id: 'ag-1', label: 'Canción' },
+          { id: 'ag-2', label: 'Árbol' },
+          { id: 'ag-3', label: 'Reloj' },
+          { id: 'ag-4', label: 'Música' },
+          { id: 'ag-5', label: 'Café' },
+        ],
+        correctOptionIds: ['ag-1', 'ag-3', 'ag-5'],
+        hints: [
+          {
+            id: 'h-lf-5-a',
+            text: 'Recuerda que las agudas pueden no llevar tilde si no terminan en n, s o vocal.',
+            penaltySec: 45,
+          },
+        ],
+      },
+      {
+        id: 'lf-6-fill',
+        type: 'fill',
+        title: 'Manuscrito 6: Máxima cartesiana',
+        subject: 'Filosofía',
+        prompt: 'Completa la célebre frase con la que Descartes inicia su método.',
+        template: 'Pienso, luego {{hueco}}.',
+        answers: ['existo'],
+        wrongPenaltySec: 15,
+        explanation: 'En latín «Cogito, ergo sum»: pienso, luego existo.',
+        hints: [
+          {
+            id: 'h-lf-6-a',
+            text: 'En latín se dice «Cogito, ergo sum».',
             penaltySec: 45,
           },
         ],

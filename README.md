@@ -84,9 +84,9 @@ Dinámica multiasignatura en tiempo real para **Lengua, Matemáticas, Inglés, G
 - **Creador (`.json` / `.csv`) y modo local**: editor visual con validación en vivo, borrador automático en el navegador e importación/exportación para hojas de cálculo (Excel/Sheets), además de un modo de práctica en una sola pantalla.
 
 ### 5. Sala de Escape (Escape Room Modular)
-Cadena de **4 a 8 candados** adaptables a cualquier asignatura (**código numérico o alfanumérico**, **palabra clave**, **secuencia en orden** y **conexiones/parejas**), donde cada equipo avanza a su propio ritmo.
+Cadena de **2 a 20 candados** adaptables a cualquier asignatura con **8 tipos de prueba**: **código numérico o alfanumérico**, **palabra clave**, **cálculo numérico** (acepta coma/punto decimal y margen de tolerancia), **opción múltiple**, **selección múltiple**, **completar huecos** (con sinónimos), **secuencia en orden** y **conexiones/parejas**, donde cada equipo avanza a su propio ritmo.
 
-- **Paquetes incluidos**: *Laboratorio de Ciencias (Demo · 5 candados)*, *Archivo de Historia y Geografía (4 candados)* y *Cámara de Lengua, Inglés y Filosofía (4 candados)*.
+- **Paquetes incluidos**: *Laboratorio de Ciencias (Demo · 8 candados con las 8 mecánicas)*, *Archivo de Historia y Geografía (6 candados)* y *Cámara de Lengua, Inglés y Filosofía (6 candados)*.
 - **Profesor (Servidor)**:
   - Sala con código de 4 caracteres, **código QR** con selector de IP local, **modo proyector de alto contraste** y temporizador sincronizado con pausa y ajuste (`+1 min`, `+5 min`).
   - **Mapa de progreso en directo**: muestra para cada equipo el estado de cada candado, fallos, pistas usadas y penalizaciones acumuladas.
@@ -152,7 +152,7 @@ Juegos-educativos-por-gemini/
     │   └── escape/
     │       ├── EscapeServer.tsx        # Escape · Vista Profesor (QR, proyector, matriz y avisos)
     │       ├── EscapeClient.tsx        # Escape · Vista Alumno (móvil, pistas y candados)
-    │       ├── EscapeLockBoard.tsx     # Tablero interactivo de candados (código, palabra, orden, parejas)
+    │       ├── EscapeLockBoard.tsx     # Tablero interactivo de candados (8 tipos de prueba)
     │       ├── EscapeEditor.tsx        # Escape · Creador visual (.json)
     │       └── EscapeLocal.tsx         # Escape · Práctica en 1 pantalla
     ├── inmobiliario/                   # Lógica, protocolo, socket y tests de Inmobiliario
@@ -384,7 +384,7 @@ Las cinco aplicaciones cuentan con pruebas unitarias en `node:test` ejecutadas m
 - **`src/pesca/pesca.test.ts`** (12 tests): formateadores, validación de flotas, modo rescate, recargos/intereses, simulación mensual, efecto Allee, sostenibilidad, CSV, informe TXT, preguntas de debate y guardado/carga `.json`.
 - **`src/rol/rol.test.ts`** (13 tests): catálogo de clases, formación equilibrada de equipos, validación y normalización de historias `.json`, motor de juego (poderes, trampas, votos, retos, minijuegos de silencio), chat, sonido, niebla de guerra, temporizador y exportación/historial de puntuaciones.
 - **`src/orden/orden.test.ts`** (9 tests): paquetes incluidos multiasignatura, validación y conversión `.json`/`.csv` (incluyendo CSV previo retrocompatible), mezcla determinista, línea temporal real (tramos ≤ 50 años, regla de marca exacta, puntuación continua), superposición de respuestas, detección de errores comunes y exportación CSV/TXT.
-- **`src/escape/escape.test.ts`** (6 tests): paquetes incluidos de ciencias/humanidades, formateo y normalización, validación de los 4 tipos de candado, ocultación de soluciones y pistas no reveladas al alumno, validación/serialización `.json`, puntuación, ranking, estadísticas por candado y exportación CSV/TXT.
+- **`src/escape/escape.test.ts`** (6 tests): paquetes incluidos con las 8 mecánicas, formateo y normalización (decimales y plantillas con huecos), validación de los 8 tipos de candado, ocultación de soluciones y pistas no reveladas al alumno, límite de 2–20 candados, validación/serialización `.json`, puntuación, ranking, estadísticas por candado y exportación CSV/TXT.
 
 Resultado verificado (**47/47 tests superados**, `npm run lint` sin errores).
 

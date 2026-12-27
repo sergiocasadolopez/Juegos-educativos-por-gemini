@@ -342,7 +342,7 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
                   {myTeam.totalPenaltySec > 0 ? `+${myTeam.totalPenaltySec}s penal.` : 'Sin penalización'}
                 </span>
               </div>
-              <div className="grid grid-flow-col auto-cols-fr gap-1.5">
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
                 {bundle.locks.map((lk, idx) => {
                   const st = myTeam.lockStates[idx];
                   const solved = Boolean(st?.solved);

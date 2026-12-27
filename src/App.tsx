@@ -485,16 +485,16 @@ export function App() {
                 <div>
                   <div className="flex items-center gap-2 text-xs font-medium text-[#0F766E] mb-1.5">
                     <KeyRound className="w-3.5 h-3.5" />
-                    <span>4–8 candados · Progreso en vivo · Red de aula</span>
+                    <span>2–20 candados · 8 tipos de prueba · Red de aula</span>
                   </div>
                   <h2 className="text-xl font-bold text-[#0F172A] tracking-tight">
                     Sala de Escape (Escape Room)
                   </h2>
                   <p className="text-sm text-[#475569] mt-2 leading-relaxed">
-                    Cadenas de candados de código numérico, palabra clave, secuencia
-                    y conexiones para cualquier asignatura. Cada equipo avanza a su
-                    ritmo con pistas penalizadas mientras sigues el mapa en el
-                    proyector y envías avisos en directo.
+                    Cadenas de hasta 20 candados de código, palabra clave, cálculo
+                    numérico, opción y selección múltiple, completar huecos,
+                    secuencia y conexiones para cualquier asignatura, con mapa de
+                    progreso y avisos en vivo.
                   </p>
                 </div>
 
