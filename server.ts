@@ -29,6 +29,7 @@ import { attachEscapeRoutes } from './src/escape/serverEscape.ts';
 import { attachOrdenRoutes } from './src/orden/serverOrden.ts';
 import { attachPescaRoutes } from './src/pesca/serverPesca.ts';
 import { attachRpgRoutes } from './src/rol/serverRpg.ts';
+import { attachSubastaRoutes } from './src/subasta/serverSubasta.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1106,6 +1107,7 @@ async function startServer(): Promise<void> {
   const rpgWss = attachRpgRoutes(app, isOriginAllowed);
   const ordenWss = attachOrdenRoutes(app, isOriginAllowed);
   const escapeWss = attachEscapeRoutes(app, isOriginAllowed);
+  const subastaWss = attachSubastaRoutes(app, isOriginAllowed);
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({
@@ -1146,6 +1148,10 @@ async function startServer(): Promise<void> {
     } else if (pathname === '/ws-escape') {
       escapeWss.handleUpgrade(req, socket, head, (ws) => {
         escapeWss.emit('connection', ws, req);
+      });
+    } else if (pathname === '/ws-subasta') {
+      subastaWss.handleUpgrade(req, socket, head, (ws) => {
+        subastaWss.emit('connection', ws, req);
       });
     } else {
       socket.destroy();

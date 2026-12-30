@@ -27,9 +27,11 @@ import {
 } from 'lucide-react';
 import { DEFAULT_ESCAPE_PACKS } from '../../escape/defaultPacks';
 import {
+  computeDisplayedTeamRemainingSec,
   ESCAPE_DEFAULT_DURATION_SEC,
   ESCAPE_DEFAULT_WRONG_PENALTY_SEC,
   formatClockEscape,
+  formatPenaltyLabel,
   lockTypeLabel,
   pluralizeEs,
 } from '../../escape/escapeLogic';
@@ -538,7 +540,7 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                   }`}
                 />
                 <p className={`text-xs ${faintCls}`}>
-                  Se suma al tiempo efectivo del equipo si falla un intento. Cada pista tiene su propia penalización.
+                  Se resta de inmediato al temporizador del equipo si falla un intento. Cada pista descuenta su propia penalización.
                 </p>
               </div>
 
@@ -897,7 +899,7 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                         Penal.
                       </th>
                       <th className="py-3 px-3 font-semibold text-right whitespace-nowrap">
-                        Estado
+                        Restante
                       </th>
                       <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">
                         Ayuda
@@ -907,7 +909,14 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                   <tbody className={`divide-y ${projectorMode ? 'divide-slate-700/70' : 'divide-slate-200/80'}`}>
                     {roomState.ranking.map((team) => {
                       const activeLock =
-                        !team.escaped && roomState.lockSummaries[team.currentLockIdx];
+                        !team.escaped &&
+                        !team.timedOut &&
+                        roomState.lockSummaries[team.currentLockIdx];
+                      const teamRemainingSec = computeDisplayedTeamRemainingSec(
+                        team,
+                        roomState.timer.remainingSec,
+                      );
+                      const teamTimedOut = !team.escaped && (team.timedOut || teamRemainingSec <= 0);
                       return (
                         <tr key={team.id}>
                           <td
@@ -977,27 +986,51 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                               </td>
                             );
                           })}
-                          <td className="py-3 px-3 text-right font-mono tabular-nums text-xs">
-                            {team.totalPenaltySec > 0 ? `+${team.totalPenaltySec}s` : '0s'}
+                          <td
+                            className={`py-3 px-3 text-right font-mono tabular-nums text-xs ${
+                              team.totalPenaltySec > 0
+                                ? projectorMode
+                                  ? 'text-rose-300 font-semibold'
+                                  : 'text-rose-600 font-semibold'
+                                : ''
+                            }`}
+                          >
+                            {formatPenaltyLabel(team.totalPenaltySec)}
                           </td>
                           <td className="py-3 px-3 text-right whitespace-nowrap">
                             {team.escaped ? (
                               <span
-                                className={`inline-flex items-center gap-1 font-semibold text-xs ${
+                                className={`inline-flex items-center gap-1 font-mono font-semibold text-xs tabular-nums ${
                                   projectorMode ? 'text-emerald-300' : 'text-emerald-700'
                                 }`}
                               >
                                 <Trophy className="w-3.5 h-3.5" />
-                                {formatClockEscape(team.effectiveTimeSec)}
+                                {formatClockEscape(teamRemainingSec)}
+                              </span>
+                            ) : teamTimedOut ? (
+                              <span
+                                className={`font-mono font-semibold text-xs tabular-nums ${
+                                  projectorMode ? 'text-rose-400' : 'text-rose-600'
+                                }`}
+                              >
+                                00:00
                               </span>
                             ) : (
-                              <span className={`font-mono text-xs tabular-nums ${mutedCls}`}>
-                                {team.solvedCount}/{team.totalLocks}
+                              <span
+                                className={`font-mono text-xs tabular-nums ${
+                                  teamRemainingSec <= 120
+                                    ? projectorMode
+                                      ? 'text-rose-400 font-semibold'
+                                      : 'text-rose-600 font-semibold'
+                                    : mutedCls
+                                }`}
+                              >
+                                {formatClockEscape(teamRemainingSec)}
                               </span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
-                            {!team.escaped && activeLock && roomCode && hostToken ? (
+                            {!team.escaped && !teamTimedOut && activeLock && roomCode && hostToken ? (
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
@@ -1159,8 +1192,16 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
                         <td className="py-3 px-4 text-right font-mono tabular-nums">
                           {team.hintsUsed}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums">
-                          +{team.totalPenaltySec}s
+                        <td
+                          className={`py-3 px-4 text-right font-mono tabular-nums ${
+                            team.totalPenaltySec > 0
+                              ? projectorMode
+                                ? 'text-rose-300 font-semibold'
+                                : 'text-rose-600 font-semibold'
+                              : ''
+                          }`}
+                        >
+                          {formatPenaltyLabel(team.totalPenaltySec)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
                           {formatClockEscape(team.effectiveTimeSec)}

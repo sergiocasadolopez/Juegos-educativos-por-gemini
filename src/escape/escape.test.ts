@@ -4,10 +4,13 @@ import { DEFAULT_ESCAPE_PACKS, getDefaultEscapePackById } from './defaultPacks.t
 import {
   checkLockAttempt,
   computeLockSummaries,
+  computeDisplayedTeamRemainingSec,
   computeTeamEffectiveTimeSec,
+  computeTeamRemainingSec,
   computeTeamScore,
   formatClockEscape,
   formatDurationLabel,
+  formatPenaltyLabel,
   generateEscapeCsv,
   generateEscapeReport,
   lockTypeLabel,
@@ -313,6 +316,24 @@ test('pack validation rejects malformed packs and round-trips valid JSON', () =>
 
 test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => {
   assert.equal(computeTeamEffectiveTimeSec(300, 45), 345);
+  assert.equal(computeTeamRemainingSec(1500, 60), 1440);
+  assert.equal(computeTeamRemainingSec(30, 60), 0);
+  assert.equal(formatPenaltyLabel(0), '0s');
+  assert.equal(formatPenaltyLabel(15), '-15s');
+  assert.equal(
+    computeDisplayedTeamRemainingSec(
+      { escaped: false, remainingSec: 900, totalPenaltySec: 75 },
+      900,
+    ),
+    825,
+  );
+  assert.equal(
+    computeDisplayedTeamRemainingSec(
+      { escaped: true, remainingSec: 1100, totalPenaltySec: 45 },
+      900,
+    ),
+    1100,
+  );
   const highScore = computeTeamScore({
     solvedCount: 5,
     totalLocks: 5,
@@ -349,7 +370,10 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
       hintsUsed: 1,
       totalPenaltySec: 90,
       escaped: false,
+      timedOut: false,
       escapedElapsedSec: null,
+      escapedRemainingSec: null,
+      remainingSec: 810,
       effectiveTimeSec: 690,
       score: 210,
       lockStates: pack.locks.map((l, idx) => ({
@@ -376,7 +400,10 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
       hintsUsed: 0,
       totalPenaltySec: 0,
       escaped: true,
+      timedOut: false,
       escapedElapsedSec: 400,
+      escapedRemainingSec: 1100,
+      remainingSec: 1100,
       effectiveTimeSec: 400,
       score: 960,
       lockStates: pack.locks.map((l, idx) => ({
@@ -404,9 +431,12 @@ test('scoring, ranking, lock summaries, CSV and TXT report work cleanly', () => 
   const csv = generateEscapeCsv(pack, teams);
   assert.ok(csv.includes('Equipo Alfa'));
   assert.ok(csv.includes("'=Equipo Beta"));
+  assert.ok(csv.includes('Tiempo restante'));
 
   const report = generateEscapeReport(pack, teams, 600);
   assert.ok(report.includes('INFORME DE SALA DE ESCAPE'));
   assert.ok(report.includes('Equipo Alfa'));
+  assert.ok(report.includes('penalización -90s'));
+  assert.ok(report.includes('Restante: 13:30'));
   assert.ok(report.includes('CLAVES Y EXPLICACIONES'));
 });

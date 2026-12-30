@@ -7,6 +7,7 @@ import {
   checkLockAttempt,
   computeLockSummaries,
   computeTeamEffectiveTimeSec,
+  computeTeamRemainingSec,
   computeTeamScore,
   ESCAPE_DEFAULT_DURATION_SEC,
   ESCAPE_DEFAULT_WRONG_PENALTY_SEC,
@@ -51,6 +52,7 @@ interface EscapeLobbyTeam {
   lockStates: EscapeTeamLockState[];
   escaped: boolean;
   escapedElapsedSec: number | null;
+  escapedRemainingSec: number | null;
 }
 
 interface EscapeRoom {
@@ -217,7 +219,19 @@ function ensureTeamLockStates(room: EscapeRoom, team: EscapeLobbyTeam): void {
     team.lockStates = initTeamLockStates(room.pack);
     team.escaped = false;
     team.escapedElapsedSec = null;
+    team.escapedRemainingSec = null;
   }
+}
+
+function getTeamTotalPenaltySec(team: EscapeLobbyTeam): number {
+  return team.lockStates.reduce((sum, ls) => sum + ls.penaltySec, 0);
+}
+
+function getTeamRemainingSec(room: EscapeRoom, team: EscapeLobbyTeam): number {
+  if (team.escaped && team.escapedRemainingSec !== null) {
+    return Math.max(0, Math.round(team.escapedRemainingSec));
+  }
+  return computeTeamRemainingSec(room.remainingSec, getTeamTotalPenaltySec(team));
 }
 
 function buildTimerDTO(room: EscapeRoom): EscapeTimerDTO {
@@ -241,12 +255,11 @@ function buildTeamPublicDTO(
     0,
   );
   const hintsUsed = team.lockStates.reduce((sum, ls) => sum + ls.hintsUsed, 0);
-  const totalPenaltySec = team.lockStates.reduce(
-    (sum, ls) => sum + ls.penaltySec,
-    0,
-  );
+  const totalPenaltySec = getTeamTotalPenaltySec(team);
   const firstUnsolvedIdx = team.lockStates.findIndex((ls) => !ls.solved);
   const currentLockIdx = firstUnsolvedIdx === -1 ? totalLocks : firstUnsolvedIdx;
+  const remainingSec = getTeamRemainingSec(room, team);
+  const timedOut = !team.escaped && remainingSec === 0;
   const baseElapsed = team.escaped && team.escapedElapsedSec !== null
     ? team.escapedElapsedSec
     : room.elapsedSec;
@@ -273,7 +286,10 @@ function buildTeamPublicDTO(
     hintsUsed,
     totalPenaltySec,
     escaped: team.escaped,
+    timedOut,
     escapedElapsedSec: team.escapedElapsedSec,
+    escapedRemainingSec: team.escapedRemainingSec,
+    remainingSec,
     effectiveTimeSec,
     score,
     lockStates: team.lockStates.map((ls) => ({
@@ -352,7 +368,7 @@ function finishRoom(room: EscapeRoom): void {
 
 function checkAllTeamsEscaped(room: EscapeRoom): void {
   if (room.phase !== 'playing' || room.teams.length === 0) return;
-  if (room.teams.every((t) => t.escaped)) {
+  if (room.teams.every((t) => t.escaped || getTeamRemainingSec(room, t) === 0)) {
     finishRoom(room);
   }
 }
@@ -559,6 +575,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         t.lockStates = initTeamLockStates(room.pack);
         t.escaped = false;
         t.escapedElapsedSec = null;
+        t.escapedRemainingSec = null;
         sendTeamBundle(room, t);
       }
       sendJson(room.hostSocket, {
@@ -609,6 +626,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         t.lockStates = initTeamLockStates(room.pack);
         t.escaped = false;
         t.escapedElapsedSec = null;
+        t.escapedRemainingSec = null;
         sendTeamBundle(room, t);
       }
       broadcastState(room);
@@ -641,7 +659,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         finishRoom(room);
         return;
       }
-      broadcast(room, { type: 'timer:tick', timer: buildTimerDTO(room) });
+      broadcastState(room);
       return;
     }
 
@@ -714,6 +732,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
       if (team.lockStates.every((s) => s.solved)) {
         team.escaped = true;
         team.escapedElapsedSec = room.elapsedSec;
+        team.escapedRemainingSec = getTeamRemainingSec(room, team);
       }
       sendJson(team.socket, {
         type: 'client:attempt_result',
@@ -874,6 +893,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         lockStates: initTeamLockStates(room.pack),
         escaped: false,
         escapedElapsedSec: null,
+        escapedRemainingSec: null,
       };
       room.teams.push(team);
       updateSocketMeta(ws, { role: 'client', roomCode: code, teamId: id });
@@ -939,6 +959,13 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         return;
       }
       ensureTeamLockStates(room, team);
+      if (!team.escaped && getTeamRemainingSec(room, team) <= 0) {
+        sendJson(ws, {
+          type: 'error',
+          message: 'Se ha agotado el tiempo de tu equipo.',
+        });
+        return;
+      }
       const lockIdx = room.pack.locks.findIndex((l) => l.id === msg.lockId);
       if (lockIdx === -1) return;
       const firstUnsolvedIdx = team.lockStates.findIndex((s) => !s.solved);
@@ -970,6 +997,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
         if (team.lockStates.every((s) => s.solved)) {
           team.escaped = true;
           team.escapedElapsedSec = room.elapsedSec;
+          team.escapedRemainingSec = getTeamRemainingSec(room, team);
         }
         sendJson(ws, {
           type: 'client:attempt_result',
@@ -998,6 +1026,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
           feedback,
         });
         broadcastState(room);
+        checkAllTeamsEscaped(room);
       }
       return;
     }
@@ -1012,6 +1041,13 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
       const team = room.teams.find((t) => safeEqual(t.token, msg.clientToken));
       if (!team || room.phase !== 'playing') return;
       ensureTeamLockStates(room, team);
+      if (!team.escaped && getTeamRemainingSec(room, team) <= 0) {
+        sendJson(ws, {
+          type: 'error',
+          message: 'Se ha agotado el tiempo de tu equipo.',
+        });
+        return;
+      }
       const lockIdx = room.pack.locks.findIndex((l) => l.id === msg.lockId);
       if (lockIdx === -1) return;
       const lock = room.pack.locks[lockIdx];
@@ -1037,6 +1073,7 @@ function handleMessage(ws: WebSocket, rawData: WebSocket.RawData): void {
       });
       sendTeamBundle(room, team);
       broadcastState(room);
+      checkAllTeamsEscaped(room);
       return;
     }
   }
@@ -1052,8 +1089,18 @@ setInterval(() => {
     if (room.phase === 'playing' && !room.paused) {
       room.elapsedSec += 1;
       room.remainingSec = Math.max(0, room.remainingSec - 1);
+      const anyJustTimedOut = room.teams.some(
+        (t) => !t.escaped && getTeamRemainingSec(room, t) === 0,
+      );
       if (room.remainingSec === 0) {
         finishRoom(room);
+      } else if (
+        room.teams.length > 0 &&
+        room.teams.every((t) => t.escaped || getTeamRemainingSec(room, t) === 0)
+      ) {
+        finishRoom(room);
+      } else if (anyJustTimedOut) {
+        broadcastState(room);
       } else {
         broadcast(room, { type: 'timer:tick', timer: buildTimerDTO(room) });
       }

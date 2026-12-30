@@ -13,7 +13,7 @@ Todas están pensadas para compartir la misma base del proyecto: **Profesor (Ser
 - [x] **Aventura de Rol** *(ya implementada)*
 - [ ] **1. Tribunal / Juicio de Ideas**
 - [x] **2. Sala de Escape (Escape Room Modular)** *(ya implementada)*
-- [ ] **3. Subasta del Conocimiento**
+- [x] **3. Subasta del Conocimiento** *(ya implementada)*
 - [x] **4. Línea de Orden y Conexiones (Clasificador en Vivo)** *(ya implementada)*
 - [ ] **5. Detective de Errores ("Encuentra el Fallo")**
 - [ ] **6. Apuesta de Confianza (Sondeo Estratégico)**
@@ -35,7 +35,7 @@ Todas están pensadas para compartir la misma base del proyecto: **Profesor (Ser
 
 ### [x] 2. Sala de Escape (Escape Room Modular)
 - **Estado:** Implementada (`src/escape/`, `src/components/escape/`, WebSocket `/ws-escape`)
-- **Mecánica:** Un tablero de 4–6 candados en cadena (código numérico, palabra, orden, emparejamiento o enigma visual). Cada equipo avanza a su ritmo mientras el profesor sigue un mapa de progreso en vivo, da pistas con penalización de tiempo y lanza avisos.
+- **Mecánica:** Cadena de **2 a 20 candados** con **8 tipos de prueba** (código, palabra clave, cálculo numérico, opción múltiple, selección múltiple, completar huecos, secuencia y conexiones). Cada equipo avanza a su ritmo con **cuenta atrás individual** mientras el profesor sigue un mapa de progreso en vivo, envía avisos o desbloquea ayudas; los fallos y pistas **descuentan tiempo de inmediato** al temporizador.
 - **Reutilización por asignatura:**
   - **Matemáticas / Física / Química:** cada candado se abre con un cálculo, un balanceo de ecuaciones o una ley aplicada.
   - **Historia / Geografía:** fechas clave, coordenadas, mapas o fuentes históricas.
@@ -43,8 +43,8 @@ Todas están pensadas para compartir la misma base del proyecto: **Profesor (Ser
   - **Filosofía:** relacionar autores, conceptos y silogismos.
 - **Paquete reutilizable:** editor visual + archivo `.json` con candados, soluciones, pistas opcionales e imágenes.
 
-### [ ] 3. Subasta del Conocimiento
-- **Estado:** Pendiente
+### [x] 3. Subasta del Conocimiento
+- **Estado:** Implementada (`src/subasta/`, `src/components/subasta/`, WebSocket `/ws-subasta`)
 - **Mecánica:** Cada equipo empieza con un presupuesto y puja en tiempo real por *pistas*, *conceptos*, *fórmulas* o *preguntas* antes de conocer su dificultad exacta. Después deben resolver lo que compraron (o asumir una penalización). Gana quien gestiona mejor sus recursos y acierta más.
 - **Reutilización por asignatura:**
   - **Matemáticas / Física / Química:** pujar por datos o fórmulas para resolver un problema complejo con el menor gasto.

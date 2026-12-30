@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   formatDurationLabel,
+  formatPenaltyLabel,
   lockTypeLabel,
   parseDecimalNumber,
   pluralizeEs,
@@ -280,8 +281,8 @@ export function EscapeLockBoard({
             </span>
           )}
           {penaltySec > 0 && (
-            <span className={dark ? 'text-amber-300' : 'text-amber-700'}>
-              +{penaltySec}s
+            <span className={dark ? 'text-rose-300' : 'text-rose-600'}>
+              {formatPenaltyLabel(penaltySec)}
             </span>
           )}
         </div>
@@ -382,8 +383,8 @@ export function EscapeLockBoard({
             <div className="space-y-0.5">
               <p className="font-medium">{lastFeedback.message}</p>
               {!lastFeedback.ok && lastFeedback.penaltyAddedSec ? (
-                <p className="text-xs opacity-90">
-                  Penalización aplicada: +{lastFeedback.penaltyAddedSec}s al tiempo efectivo.
+                <p className="text-xs font-semibold opacity-95">
+                  Penalización inmediata: -{lastFeedback.penaltyAddedSec}s en el temporizador.
                 </p>
               ) : null}
             </div>
@@ -868,7 +869,7 @@ export function EscapeLockBoard({
                 confirmingHint ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`text-xs font-medium ${dark ? 'text-amber-200' : 'text-amber-800'}`}>
-                      Penalización: +{formatDurationLabel(nextHint.penaltySec)}
+                      Descuenta {formatDurationLabel(nextHint.penaltySec)} del temporizador
                     </span>
                     <button
                       type="button"
@@ -904,7 +905,7 @@ export function EscapeLockBoard({
                     }`}
                   >
                     <Lightbulb className="w-4 h-4 text-amber-500" aria-hidden="true" />
-                    Pedir pista (+{nextHint.penaltySec}s)
+                    Pedir pista ({formatPenaltyLabel(nextHint.penaltySec)})
                   </button>
                 )
               ) : (

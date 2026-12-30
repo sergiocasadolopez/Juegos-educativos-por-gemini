@@ -240,7 +240,10 @@ export interface EscapeTeamPublicDTO {
   hintsUsed: number;
   totalPenaltySec: number;
   escaped: boolean;
+  timedOut: boolean;
   escapedElapsedSec: number | null;
+  escapedRemainingSec: number | null;
+  remainingSec: number;
   effectiveTimeSec: number;
   score: number;
   lockStates: EscapeTeamLockState[];

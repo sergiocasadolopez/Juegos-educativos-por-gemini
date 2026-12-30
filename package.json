@@ -16,7 +16,9 @@
     "build": "vite build",
     "start": "node --import tsx server.ts",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/inmobiliario/inmobiliario.test.ts src/pesca/pesca.test.ts src/rol/rol.test.ts src/orden/orden.test.ts src/escape/escape.test.ts src/subasta/subasta.test.ts",
+    "test:coverage": "tsx --test --experimental-test-coverage src/inmobiliario/inmobiliario.test.ts src/pesca/pesca.test.ts src/rol/rol.test.ts src/orden/orden.test.ts src/escape/escape.test.ts src/subasta/subasta.test.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -15,6 +15,7 @@ El proyecto está implementado como una **aplicación web full-stack** con **Rea
 | **Aventura de Rol** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`), Demo | `/ws-rpg` | Puntuaciones `.csv` (Excel), informe `.txt` e historias `.json` |
 | **Línea de Orden y Conexiones** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`/`.csv`), Local | `/ws-orden` | Resultados `.csv` (Excel), informe `.txt` y paquetes `.json`/`.csv` |
 | **Sala de Escape (Escape Room)** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`), Practicar | `/ws-escape` | Resultados `.csv` (Excel), informe `.txt` y paquetes `.json` |
+| **Subasta del Conocimiento** | Profesor (Servidor), Alumno (Cliente), Creador (`.json`/`.csv`), Practicar | `/ws-subasta` | Resultados `.csv` (Excel), informe `.txt` y paquetes `.json`/`.csv` |
 
 ---
 
@@ -84,18 +85,34 @@ Dinámica multiasignatura en tiempo real para **Lengua, Matemáticas, Inglés, G
 - **Creador (`.json` / `.csv`) y modo local**: editor visual con validación en vivo, borrador automático en el navegador e importación/exportación para hojas de cálculo (Excel/Sheets), además de un modo de práctica en una sola pantalla.
 
 ### 5. Sala de Escape (Escape Room Modular)
-Cadena de **2 a 20 candados** adaptables a cualquier asignatura con **8 tipos de prueba**: **código numérico o alfanumérico**, **palabra clave**, **cálculo numérico** (acepta coma/punto decimal y margen de tolerancia), **opción múltiple**, **selección múltiple**, **completar huecos** (con sinónimos), **secuencia en orden** y **conexiones/parejas**, donde cada equipo avanza a su propio ritmo.
+Cadena de **2 a 20 candados** adaptables a cualquier asignatura con **8 tipos de prueba**: **código numérico o alfanumérico**, **palabra clave**, **cálculo numérico** (acepta coma/punto decimal y margen de tolerancia), **opción múltiple**, **selección múltiple**, **completar huecos** (con sinónimos), **secuencia en orden** y **conexiones/parejas**, donde cada equipo avanza a su propio ritmo con **temporizador en cuenta atrás**.
 
 - **Paquetes incluidos**: *Laboratorio de Ciencias (Demo · 8 candados con las 8 mecánicas)*, *Archivo de Historia y Geografía (6 candados)* y *Cámara de Lengua, Inglés y Filosofía (6 candados)*.
 - **Profesor (Servidor)**:
-  - Sala con código de 4 caracteres, **código QR** con selector de IP local, **modo proyector de alto contraste** y temporizador sincronizado con pausa y ajuste (`+1 min`, `+5 min`).
-  - **Mapa de progreso en directo**: muestra para cada equipo el estado de cada candado, fallos, pistas usadas y penalizaciones acumuladas.
+  - Sala con código de 4 caracteres, **código QR** con selector de IP local, **modo proyector de alto contraste** y temporizador en cuenta atrás sincronizado con pausa y ajuste (`+1 min`, `+5 min`).
+  - **Mapa de progreso en directo**: muestra para cada equipo el estado de cada candado, fallos, pistas usadas, tiempo **descontado** (`-Xs`) y **tiempo restante individual** en vivo.
   - Controles en vivo: **avisos instantáneos al aula**, envío de pista gratuita o desbloqueo manual del candado actual para equipos atascados, y panel desplegable de soluciones.
   - Exportación al finalizar en **`.csv` (Excel)**, **informe `.txt`** y **paquete `.json`**.
 - **Alumno (Cliente)**:
   - Diseño móvil con barra inferior fija para abrir el candado, teclado numérico integrado en candados de código, indicador de progreso por candado y confirmación antes de pedir una pista penalizada.
+  - **Penalizaciones inmediatas en cuenta atrás**: cada intento fallido o pista solicitada resta sus segundos de forma instantánea al temporizador del equipo (con aviso visual `-Xs`), sin afectar al reloj de los demás equipos; si el reloj llega a `00:00`, el equipo pasa a la pantalla de «Tiempo agotado».
   - Las soluciones y pistas no reveladas nunca se envían al navegador antes de tiempo; recuperación automática de sesión (`HttpOnly`).
-- **Creador (`.json`) y Practicar (1 pantalla)**: editor visual con validación en vivo, pistas con penalización configurable, imágenes opcionales, borrador automático en el navegador y modo local para probar sin red.
+- **Creador (`.json`) y Practicar (1 pantalla)**: editor visual con validación en vivo, pistas con penalización configurable, imágenes opcionales, borrador automático en el navegador y modo local con cuenta atrás, penalización inmediata y cierre al agotarse el tiempo.
+
+### 6. Subasta del Conocimiento
+Dinámica competitiva de estrategia y presupuesto en la que **todos los lotes de una ronda salen a la vez en puja a ciegas**: cada equipo decide si invertir en datos directos caros o en pistas indirectas baratas, resuelve el reto únicamente con la información ganada y compite en **4 clasificaciones simultáneas**.
+
+- **Paquetes incluidos**: *Reto Multiasignatura (Demo · 4 rondas)*, *Matemáticas, Física y Química (3 rondas)* y *Historia, Lengua y Filosofía (3 rondas)*, cubriendo los 8 tipos de reto (incluyendo defensa manual).
+- **Modos de puja a ciegas**: *ocultar identidad* (`hide_identity`) u *ocultar precio e identidad* (`hide_price_and_identity`), con **reserva y liberación automática de presupuesto** cuando una puja es superada.
+- **Profesor (Servidor)**:
+  - Sala con código de 4 caracteres, **código QR**, selección de paquete incluido o importación `.json`/`.csv`, configuración de presupuesto inicial, incremento de puja y recompensas.
+  - Control de fases en directo (puja, resolución y evaluación de retos manuales), **modificación retroactiva de resultados** con recálculo automático de caja, rondas posteriores y rentabilidad.
+  - **4 clasificaciones en vivo**: dinero acumulado, aciertos, rentabilidad media y ranking global (suma de puestos con desempate).
+  - Exportación en **`.csv` (Excel)** e **informe `.txt`**.
+- **Alumno (Cliente)**:
+  - Interfaz pensada para móvil y portátil para pujar sobre varios lotes simultáneamente, consultar las pistas ganadas y enviar respuestas en los 7 tipos autocorregibles (opción múltiple, selección múltiple, número, palabra, huecos, secuencia y conexiones) o preparar la defensa oral en los retos manuales.
+  - Las soluciones de los retos autocorregibles nunca se envían al cliente antes de la resolución; recuperación automática de sesión.
+- **Creador (`.json` / `.csv`) y Practicar (1 pantalla)**: editor visual con validación en vivo, importación/exportación en `.json` y `.csv` y modo local para probar sin red.
 
 ---
 
@@ -149,12 +166,19 @@ Juegos-educativos-por-gemini/
     │   │   ├── OrdenMechanics.tsx      # Tableros interactivos (ordenar, clasificar, conectar)
     │   │   ├── OrdenTimelineBoard.tsx  # Línea temporal real interactiva, vista previa y overlay
     │   │   └── OrdenOverlayView.tsx    # Superposición de la clase por mecánica
-    │   └── escape/
-    │       ├── EscapeServer.tsx        # Escape · Vista Profesor (QR, proyector, matriz y avisos)
-    │       ├── EscapeClient.tsx        # Escape · Vista Alumno (móvil, pistas y candados)
-    │       ├── EscapeLockBoard.tsx     # Tablero interactivo de candados (8 tipos de prueba)
-    │       ├── EscapeEditor.tsx        # Escape · Creador visual (.json)
-    │       └── EscapeLocal.tsx         # Escape · Práctica en 1 pantalla
+    │   ├── escape/
+    │   │   ├── EscapeServer.tsx        # Escape · Vista Profesor (QR, proyector, matriz y avisos)
+    │   │   ├── EscapeClient.tsx        # Escape · Vista Alumno (móvil, cuenta atrás y candados)
+    │   │   ├── EscapeLockBoard.tsx     # Tablero interactivo de candados (8 tipos de prueba)
+    │   │   ├── EscapeEditor.tsx        # Escape · Creador visual (.json)
+    │   │   └── EscapeLocal.tsx         # Escape · Práctica en 1 pantalla (cuenta atrás local)
+    │   └── subasta/
+    │       ├── SubastaServer.tsx       # Subasta · Vista Profesor (fases, pujas y corrección)
+    │       ├── SubastaClient.tsx       # Subasta · Vista Alumno (pujas ciegas y respuestas)
+    │       ├── SubastaAnswerBoard.tsx  # Tablero interactivo de respuestas (7 autocorregibles + manual)
+    │       ├── SubastaLeaderboards.tsx # 4 clasificaciones simultáneas
+    │       ├── SubastaEditor.tsx       # Subasta · Creador visual (.json / .csv)
+    │       └── SubastaLocal.tsx        # Subasta · Práctica en 1 pantalla
     ├── inmobiliario/                   # Lógica, protocolo, socket y tests de Inmobiliario
     │   ├── audioChime.ts
     │   ├── config.ts
@@ -193,14 +217,22 @@ Juegos-educativos-por-gemini/
     │   ├── protocol.ts
     │   ├── serverOrden.ts
     │   └── orden.test.ts
-    └── escape/                         # Lógica, paquetes, servidor y tests de Sala de Escape
+    ├── escape/                         # Lógica, paquetes, servidor y tests de Sala de Escape
+    │   ├── defaultPacks.ts
+    │   ├── escapeLogic.ts
+    │   ├── escapeSocket.ts
+    │   ├── packFormat.ts
+    │   ├── protocol.ts
+    │   ├── serverEscape.ts
+    │   └── escape.test.ts
+    └── subasta/                        # Lógica, paquetes, servidor y tests de Subasta
         ├── defaultPacks.ts
-        ├── escapeLogic.ts
-        ├── escapeSocket.ts
         ├── packFormat.ts
         ├── protocol.ts
-        ├── serverEscape.ts
-        └── escape.test.ts
+        ├── serverSubasta.ts
+        ├── subastaLogic.ts
+        ├── subastaSocket.ts
+        └── subasta.test.ts
 ```
 
 ---
@@ -246,7 +278,7 @@ npm -v
 
 ### Opción 1 — Modo desarrollo (más rápido para probar)
 
-Un solo comando levanta el servidor web y los WebSockets de las cinco aplicaciones:
+Un solo comando levanta el servidor web y los WebSockets de las seis aplicaciones:
 
 ```bash
 npm run dev
@@ -338,6 +370,7 @@ También puedes abrir cualquier modo directamente usando el parámetro `?modo=` 
 | **Aventura de Rol** | `/?modo=rol-servidor` | `/?modo=rol-cliente&sala=ABCD` | `/?modo=rol-editor` · `/?modo=rol-test` |
 | **Línea de Orden y Conexiones** | `/?modo=orden-servidor` | `/?modo=orden-cliente&sala=ABCD` | `/?modo=orden-editor` · `/?modo=orden-local` |
 | **Sala de Escape (Escape Room)** | `/?modo=escape-servidor` | `/?modo=escape-cliente&sala=ABCD` | `/?modo=escape-editor` · `/?modo=escape-local` |
+| **Subasta del Conocimiento** | `/?modo=subasta-servidor` | `/?modo=subasta-cliente&sala=ABCD` | `/?modo=subasta-editor` · `/?modo=subasta-local` |
 
 Sustituye `localhost` por la **IP del ordenador del profesor** (por ejemplo `http://192.168.1.25:3000/?modo=pesca-cliente&sala=ABCD`) y `ABCD` por el código de la sala.
 
@@ -353,10 +386,10 @@ Sustituye `localhost` por la **IP del ordenador del profesor** (por ejemplo `htt
 - **El código QR apunta a una IP equivocada (VPN, VirtualBox, Docker, etc.):**
   - Elige la IP correcta de la red del aula en el selector disponible debajo del botón de copiar enlace en la sala de espera; el QR se actualiza automáticamente.
 - **Un alumno recarga la pestaña o pierde el Wi-Fi:**
-  - Las cinco aplicaciones gestionan cookies de sesión `HttpOnly` y reconexión automática para recuperar su sala y equipo.
-  - En **Ecosistema Pesquero**, **Línea de Orden y Conexiones** y **Sala de Escape**, un equipo desconectado también puede retomarse escribiendo el mismo nombre exacto.
+  - Las seis aplicaciones gestionan cookies de sesión `HttpOnly` y reconexión automática para recuperar su sala y equipo.
+  - En **Ecosistema Pesquero**, **Línea de Orden y Conexiones**, **Sala de Escape** y **Subasta del Conocimiento**, un equipo desconectado también puede retomarse escribiendo el mismo nombre exacto.
 - **Las salas se guardan en memoria:**
-  - Si apagas o reinicias el servidor, las salas activas se cierran. Utiliza los botones **Guardar (`.json`)** en Mercado Inmobiliario o Ecosistema Pesquero, descarga los **paquetes `.json`/`.csv`** en Línea de Orden y Sala de Escape, y exporta **CSV / TXT** al finalizar en las cinco actividades para conservar los datos.
+  - Si apagas o reinicias el servidor, las salas activas se cierran. Utiliza los botones **Guardar (`.json`)** en Mercado Inmobiliario o Ecosistema Pesquero, descarga los **paquetes `.json`/`.csv`** en Línea de Orden, Sala de Escape y Subasta del Conocimiento, y exporta **CSV / TXT** al finalizar en las seis actividades para conservar los datos.
 - **El puerto `3000` ya está en uso:**
   - Cierra la otra terminal o proceso de Node.js que esté usando el puerto `3000` y vuelve a arrancar el servidor.
 
@@ -371,22 +404,23 @@ Sustituye `localhost` por la **IP del ordenador del profesor** (por ejemplo `htt
 | `npm start` | Arranca el servidor Node.js con `tsx` (en producción, usar junto con `NODE_ENV=production`). |
 | `npm run lint` | Comprueba errores de tipos de TypeScript (`tsc --noEmit`). |
 | `npm run preview` | Sirve solo el frontend compilado (sin WebSockets ni backend). |
-| `npx tsx --test src/inmobiliario/inmobiliario.test.ts src/pesca/pesca.test.ts src/rol/rol.test.ts src/orden/orden.test.ts src/escape/escape.test.ts` | Ejecuta las 47 pruebas unitarias de la lógica de las cinco aplicaciones. |
-| `npx tsx --test --experimental-test-coverage src/inmobiliario/inmobiliario.test.ts src/pesca/pesca.test.ts src/rol/rol.test.ts src/orden/orden.test.ts src/escape/escape.test.ts` | Ejecuta las pruebas unitarias mostrando el informe de cobertura de código. |
+| `npm test` | Ejecuta las **54 pruebas unitarias** de la lógica de las seis aplicaciones (`node:test` vía `tsx`). |
+| `npm run test:coverage` | Ejecuta las pruebas unitarias mostrando el informe de cobertura de código. |
 
 ---
 
 ## Pruebas unitarias y cobertura
 
-Las cinco aplicaciones cuentan con pruebas unitarias en `node:test` ejecutadas mediante `tsx` (sin dependencias extra):
+Las seis aplicaciones cuentan con pruebas unitarias en `node:test` ejecutadas mediante `tsx` (sin dependencias extra):
 
 - **`src/inmobiliario/inmobiliario.test.ts`** (7 tests): configuración, reparto entero, préstamos, eventos macroeconómicos, impuesto de lujo, IPC, demografía, quiebra, informes, serialización `.json` y avisos sonoros.
 - **`src/pesca/pesca.test.ts`** (12 tests): formateadores, validación de flotas, modo rescate, recargos/intereses, simulación mensual, efecto Allee, sostenibilidad, CSV, informe TXT, preguntas de debate y guardado/carga `.json`.
 - **`src/rol/rol.test.ts`** (13 tests): catálogo de clases, formación equilibrada de equipos, validación y normalización de historias `.json`, motor de juego (poderes, trampas, votos, retos, minijuegos de silencio), chat, sonido, niebla de guerra, temporizador y exportación/historial de puntuaciones.
 - **`src/orden/orden.test.ts`** (9 tests): paquetes incluidos multiasignatura, validación y conversión `.json`/`.csv` (incluyendo CSV previo retrocompatible), mezcla determinista, línea temporal real (tramos ≤ 50 años, regla de marca exacta, puntuación continua), superposición de respuestas, detección de errores comunes y exportación CSV/TXT.
-- **`src/escape/escape.test.ts`** (6 tests): paquetes incluidos con las 8 mecánicas, formateo y normalización (decimales y plantillas con huecos), validación de los 8 tipos de candado, ocultación de soluciones y pistas no reveladas al alumno, límite de 2–20 candados, validación/serialización `.json`, puntuación, ranking, estadísticas por candado y exportación CSV/TXT.
+- **`src/escape/escape.test.ts`** (6 tests): paquetes incluidos con las 8 mecánicas, formateo y normalización (decimales, plantillas con huecos y etiquetas de penalización `-Xs`), cuenta atrás individual con resta inmediata y tope en `00:00`, validación de los 8 tipos de candado, ocultación de soluciones y pistas no reveladas al alumno, límite de 2–20 candados, validación/serialización `.json`, puntuación, ranking, estadísticas por candado y exportación CSV/TXT.
+- **`src/subasta/subasta.test.ts`** (7 tests): 3 paquetes incluidos con los 8 tipos (incluyendo `manual`), validación y conversión `.json`/`.csv` ida y vuelta, ocultación de soluciones en la proyección pública, puja ciega (reserva y liberación de presupuesto, modo totalmente ciego), autocorrección de los 7 tipos y flujo manual, rentabilidad, 4 clasificaciones con desempate, exportación CSV/TXT y recálculo retroactivo de resultados.
 
-Resultado verificado (**47/47 tests superados**, `npm run lint` sin errores).
+Resultado verificado (**54/54 tests superados**, `90.32%` de líneas y `96.21%` de funciones cubiertas en los módulos probados, `npm run lint` sin errores).
 
 > **Alcance:** estas pruebas cubren la lógica pura, los motores de simulación, las validaciones, las exportaciones y los módulos auxiliares. Los componentes visuales de React (`src/components/**`), el servidor Express (`server.ts`) y la comunicación WebSocket en vivo no están incluidos en la cobertura de `node:test`.
 

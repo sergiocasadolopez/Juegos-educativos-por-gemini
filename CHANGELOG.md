@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.1.0
+
+Actualización integral de la colección **Juegos Educativos** hasta las **6 aplicaciones** en red de aula y práctica local, lista para sincronización con GitHub.
+
+### Novedades principales
+
+- **Sala de Escape (Escape Room Modular)** (`/ws-escape`)
+  - Cadenas de **2 a 20 candados** con **8 mecánicas**: código, palabra clave, cálculo numérico (con coma/punto decimal y tolerancia), opción múltiple, selección múltiple, completar huecos con sinónimos, secuencia y conexiones.
+  - **Temporizador en cuenta atrás con penalizaciones inmediatas**: tanto en el modo de práctica local como por equipo en el modo multijugador, cada fallo o pista **resta tiempo al instante** al reloj con aviso visual (`-Xs`) y cierre automático en «Tiempo agotado» al llegar a `00:00`.
+  - Panel de profesor con QR, modo proyector, mapa de progreso en directo (con tiempo restante y descuento acumulado por equipo), avisos instantáneos, pista gratuita, desbloqueo manual y exportación `.csv` / `.txt` / `.json`.
+
+- **Subasta del Conocimiento** (`/ws-subasta`)
+  - Puja a ciegas simultánea sobre todos los lotes de cada ronda (modos *ocultar identidad* y *ocultar precio e identidad*) con reserva y liberación automática de presupuesto.
+  - 8 tipos de reto (7 autocorregibles + defensa/respuesta manual evaluada por el profesor), modificación retroactiva con recálculo de caja/rentabilidad y **4 clasificaciones** (dinero, aciertos, rentabilidad media y ranking global).
+  - Editor visual e importación/exportación `.json`/`.csv`, 3 paquetes incluidos y exportación de resultados `.csv` y `.txt`.
+
+- **Aventura de Rol** (`/ws-rpg`) y **Línea de Orden y Conexiones** (`/ws-orden`)
+  - Aventura cooperativa por equipos sobre historias ramificadas `.json`, roles y poderes, mapa en vivo, chat de equipo, minijuegos de silencio, editor visual y modo demo.
+  - Dinámica multiasignatura con 4 mecánicas (incluyendo línea temporal real con tramos ≤ 50 años), superposición en el proyector, editor `.json`/`.csv` y práctica local.
+
+- **Documentación, metadatos y pruebas**
+  - Scripts `npm test` y `npm run test:coverage` añadidos a `package.json`.
+  - **54/54 pruebas unitarias** superadas entre los 6 módulos (`inmobiliario`, `pesca`, `rol`, `orden`, `escape` y `subasta`).
+  - Sincronización de `README.md`, `IDEAS.md`, `metadata.json` e `index.html`.
+
+---
+
 ## v1.0.0
 
 Primera publicación estable de la aplicación web **Juegos Educativos** (React + TypeScript + Vite + Tailwind CSS + Express + WebSocket).

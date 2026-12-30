@@ -359,6 +359,26 @@ export function computeTeamEffectiveTimeSec(
   return Math.max(0, Math.round(elapsedSec) + Math.max(0, Math.round(penaltySec)));
 }
 
+export function computeTeamRemainingSec(
+  roomRemainingSec: number,
+  penaltySec: number,
+): number {
+  return Math.max(0, Math.round(roomRemainingSec) - Math.max(0, Math.round(penaltySec)));
+}
+
+export function computeDisplayedTeamRemainingSec(
+  team: Pick<EscapeTeamPublicDTO, 'escaped' | 'remainingSec' | 'totalPenaltySec'>,
+  roomRemainingSec: number,
+): number {
+  if (team.escaped) return Math.max(0, Math.round(team.remainingSec));
+  return computeTeamRemainingSec(roomRemainingSec, team.totalPenaltySec);
+}
+
+export function formatPenaltyLabel(penaltySec: number): string {
+  const safe = Math.max(0, Math.round(penaltySec));
+  return safe > 0 ? `-${safe}s` : '0s';
+}
+
 export function computeTeamScore(params: {
   solvedCount: number;
   totalLocks: number;
@@ -523,7 +543,8 @@ export function generateEscapeCsv(
     'Total candados',
     'Fallos',
     'Pistas usadas',
-    'Penalización (s)',
+    'Penalización descontada (s)',
+    'Tiempo restante',
     'Tiempo efectivo',
     'Puntuación',
     ...lockHeaders,
@@ -544,12 +565,13 @@ export function generateEscapeCsv(
     return [
       idx + 1,
       team.nombre,
-      team.escaped ? 'Escapó' : 'En curso / Tiempo agotado',
+      team.escaped ? 'Escapó' : 'Tiempo agotado',
       team.solvedCount,
       team.totalLocks,
       team.failedAttempts,
       team.hintsUsed,
       team.totalPenaltySec,
+      formatClockEscape(team.remainingSec),
       formatClockEscape(team.effectiveTimeSec),
       team.score,
       ...lockCells,
@@ -584,7 +606,7 @@ export function generateEscapeReport(
   } else {
     ranked.forEach((t, idx) => {
       lines.push(
-        `${idx + 1}. ${t.nombre} — ${t.escaped ? 'ESCAPÓ' : `${t.solvedCount}/${t.totalLocks} candados`} | Tiempo efectivo: ${formatClockEscape(t.effectiveTimeSec)} (penalización +${t.totalPenaltySec}s) | ${pluralizeEs(t.failedAttempts, 'fallo', 'fallos')} | ${pluralizeEs(t.hintsUsed, 'pista', 'pistas')} | ${t.score} pts`,
+        `${idx + 1}. ${t.nombre} — ${t.escaped ? 'ESCAPÓ' : `${t.solvedCount}/${t.totalLocks} candados`} | Restante: ${formatClockEscape(t.remainingSec)} | Tiempo efectivo: ${formatClockEscape(t.effectiveTimeSec)} (penalización ${formatPenaltyLabel(t.totalPenaltySec)}) | ${pluralizeEs(t.failedAttempts, 'fallo', 'fallos')} | ${pluralizeEs(t.hintsUsed, 'pista', 'pistas')} | ${t.score} pts`,
       );
     });
   }

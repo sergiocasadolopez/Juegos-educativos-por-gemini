@@ -10,7 +10,9 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  computeDisplayedTeamRemainingSec,
   formatClockEscape,
+  formatPenaltyLabel,
   pluralizeEs,
 } from '../../escape/escapeLogic';
 import { useEscapeSocket } from '../../escape/escapeSocket';
@@ -50,9 +52,33 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
   const [localFeedback, setLocalFeedback] = useState<
     Record<string, EscapeLockAttemptFeedback>
   >({});
+  const [penaltyFlash, setPenaltyFlash] = useState<{ amount: number; id: number } | null>(
+    null,
+  );
 
   const autoResumedRef = useRef(false);
   const submissionRef = useRef<(() => EscapeLockSubmission | null) | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+
+  const triggerPenaltyFlash = useCallback((amount: number) => {
+    if (amount <= 0) return;
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    setPenaltyFlash({ amount, id: Date.now() });
+    flashTimerRef.current = window.setTimeout(() => {
+      setPenaltyFlash(null);
+      flashTimerRef.current = null;
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
 
   const myTeam = useMemo(() => {
     if (!roomState || !teamId) return null;
@@ -98,8 +124,14 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
       case 'client:attempt_result':
         setSubmitting(false);
         setLocalFeedback((prev) => ({ ...prev, [msg.lockId]: msg.feedback }));
+        if (!msg.feedback.ok && msg.feedback.penaltyAddedSec) {
+          triggerPenaltyFlash(msg.feedback.penaltyAddedSec);
+        }
         break;
       case 'client:hint_revealed':
+        if (msg.penaltyAddedSec > 0) {
+          triggerPenaltyFlash(msg.penaltyAddedSec);
+        }
         break;
       case 'room:state':
         setRoomState(msg.state);
@@ -110,7 +142,7 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
         );
         break;
     }
-  }, []);
+  }, [triggerPenaltyFlash]);
 
   const handleReconnect = useCallback(() => {
     if (roomCode && clientToken) {
@@ -191,8 +223,22 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
       ? myTeam.lockStates.find((ls) => ls.lockId === activeLock.id) ?? null
       : null;
 
-  const isViewingCurrentUnsolved =
-    Boolean(myTeam && activeLock && !myTeam.escaped && viewingLockIdx === myTeam.currentLockIdx);
+  const displayedRemainingSec =
+    roomState && myTeam
+      ? computeDisplayedTeamRemainingSec(myTeam, roomState.timer.remainingSec)
+      : roomState
+        ? roomState.timer.remainingSec
+        : 0;
+  const isTeamTimedOut = Boolean(
+    myTeam && !myTeam.escaped && (myTeam.timedOut || (roomState?.phase === 'playing' && displayedRemainingSec <= 0)),
+  );
+  const isViewingCurrentUnsolved = Boolean(
+    myTeam &&
+      activeLock &&
+      !myTeam.escaped &&
+      !isTeamTimedOut &&
+      viewingLockIdx === myTeam.currentLockIdx,
+  );
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
@@ -209,18 +255,32 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
           </button>
 
           {roomState && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               {roomState.phase === 'playing' && (
-                <span
-                  className={`inline-flex items-center gap-1.5 font-mono text-base font-bold tabular-nums ${
-                    roomState.timer.remainingSec <= 120
-                      ? 'text-rose-600'
-                      : 'text-teal-700'
-                  }`}
-                >
-                  <Clock className="w-4 h-4" aria-hidden="true" />
-                  {formatClockEscape(roomState.timer.remainingSec)}
-                </span>
+                <>
+                  {penaltyFlash && (
+                    <span
+                      key={penaltyFlash.id}
+                      role="status"
+                      aria-live="polite"
+                      className="font-mono text-sm font-extrabold tabular-nums text-rose-600 animate-pulse"
+                    >
+                      -{penaltyFlash.amount}s
+                    </span>
+                  )}
+                  <span
+                    data-testid="escape-client-timer"
+                    aria-label="Tiempo restante del equipo"
+                    className={`inline-flex items-center gap-1.5 font-mono text-base font-bold tabular-nums transition-colors ${
+                      displayedRemainingSec <= 120 || penaltyFlash
+                        ? 'text-rose-600'
+                        : 'text-teal-700'
+                    }`}
+                  >
+                    <Clock className="w-4 h-4" aria-hidden="true" />
+                    {formatClockEscape(displayedRemainingSec)}
+                  </span>
+                </>
               )}
               <span className="text-xs font-medium text-slate-500 truncate max-w-[140px]">
                 {teamName}
@@ -330,7 +390,7 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
         )}
 
         {/* PLAYING SCREEN */}
-        {roomState && roomState.phase === 'playing' && myTeam && !myTeam.escaped && (
+        {roomState && roomState.phase === 'playing' && myTeam && !myTeam.escaped && !isTeamTimedOut && (
           <>
             {/* Lock Chain Progress Strip */}
             <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
@@ -338,8 +398,14 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
                 <span className="font-semibold">
                   Progreso: {myTeam.solvedCount}/{myTeam.totalLocks} candados
                 </span>
-                <span className="font-mono tabular-nums">
-                  {myTeam.totalPenaltySec > 0 ? `+${myTeam.totalPenaltySec}s penal.` : 'Sin penalización'}
+                <span
+                  className={`font-mono tabular-nums ${
+                    myTeam.totalPenaltySec > 0 ? 'font-semibold text-rose-600' : ''
+                  }`}
+                >
+                  {myTeam.totalPenaltySec > 0
+                    ? `${formatPenaltyLabel(myTeam.totalPenaltySec)} penal.`
+                    : 'Sin penalización'}
                 </span>
               </div>
               <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
@@ -409,14 +475,14 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
           </>
         )}
 
-        {/* ESCAPED / FINISHED SUMMARY */}
-        {roomState && myTeam && (myTeam.escaped || roomState.phase === 'finished') && (
+        {/* ESCAPED / TIMED OUT / FINISHED SUMMARY */}
+        {roomState && myTeam && (myTeam.escaped || isTeamTimedOut || roomState.phase === 'finished') && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5 mt-2">
             <div className="text-center space-y-2">
               {myTeam.escaped ? (
                 <Trophy className="w-12 h-12 text-teal-600 mx-auto" aria-hidden="true" />
               ) : (
-                <Clock className="w-12 h-12 text-slate-500 mx-auto" aria-hidden="true" />
+                <Clock className="w-12 h-12 text-rose-500 mx-auto" aria-hidden="true" />
               )}
               <h1 className="text-2xl font-extrabold tracking-tight">
                 {myTeam.escaped ? '¡Sala completada!' : 'Tiempo agotado'}
@@ -424,21 +490,27 @@ export function EscapeClient({ initialRoomCode = '', onBack }: EscapeClientProps
               <p className="text-sm text-slate-600">
                 {myTeam.escaped
                   ? 'Habéis abierto todos los candados antes del final.'
-                  : `Habéis resuelto ${myTeam.solvedCount} de ${myTeam.totalLocks} candados.`}
+                  : roomState.phase === 'playing'
+                    ? `Habéis resuelto ${myTeam.solvedCount} de ${myTeam.totalLocks} candados. Esperad a que termine el resto de equipos.`
+                    : `Habéis resuelto ${myTeam.solvedCount} de ${myTeam.totalLocks} candados.`}
               </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <div className="text-xs text-slate-500">Tiempo efectivo</div>
+                <div className="text-xs text-slate-500">Tiempo restante</div>
                 <div className="font-mono text-lg font-bold tabular-nums mt-0.5">
-                  {formatClockEscape(myTeam.effectiveTimeSec)}
+                  {formatClockEscape(displayedRemainingSec)}
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
                 <div className="text-xs text-slate-500">Penalización</div>
-                <div className="font-mono text-lg font-bold tabular-nums mt-0.5">
-                  +{myTeam.totalPenaltySec}s
+                <div
+                  className={`font-mono text-lg font-bold tabular-nums mt-0.5 ${
+                    myTeam.totalPenaltySec > 0 ? 'text-rose-600' : ''
+                  }`}
+                >
+                  {formatPenaltyLabel(myTeam.totalPenaltySec)}
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">

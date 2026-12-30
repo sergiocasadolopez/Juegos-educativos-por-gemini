@@ -15,6 +15,7 @@ import {
   computeTeamEffectiveTimeSec,
   computeTeamScore,
   formatClockEscape,
+  formatPenaltyLabel,
   lockTypeLabel,
   pluralizeEs,
 } from '../../escape/escapeLogic';
@@ -44,12 +45,37 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
   const [importError, setImportError] = useState<string | null>(null);
   const [progress, setProgress] = useState<Record<string, LocalLockProgress>>({});
   const [viewingIdx, setViewingIdx] = useState(0);
+  const [remainingSec, setRemainingSec] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [penaltyFlash, setPenaltyFlash] = useState<{ amount: number; id: number } | null>(
+    null,
+  );
   const [seed, setSeed] = useState('local-1');
   const [canSubmit, setCanSubmit] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const submissionRef = useRef<(() => EscapeLockSubmission | null) | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
+
+  const triggerPenaltyFlash = (amount: number) => {
+    if (amount <= 0) return;
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    setPenaltyFlash({ amount, id: Date.now() });
+    flashTimerRef.current = window.setTimeout(() => {
+      setPenaltyFlash(null);
+      flashTimerRef.current = null;
+    }, 2600);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
 
   const startPack = (pack: EscapePack) => {
     const initial: Record<string, LocalLockProgress> = {};
@@ -66,7 +92,9 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
     setActivePack(pack);
     setProgress(initial);
     setViewingIdx(0);
+    setRemainingSec(pack.defaultDurationSec);
     setElapsedSec(0);
+    setPenaltyFlash(null);
     setSeed(`local-${Date.now()}`);
     setImportError(null);
   };
@@ -75,12 +103,17 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
     ? activePack.locks.filter((l) => progress[l.id]?.solved).length
     : 0;
   const escaped = Boolean(activePack && solvedCount === activePack.locks.length);
+  const timedOut = Boolean(activePack && !escaped && remainingSec <= 0);
+  const finished = escaped || timedOut;
 
   useEffect(() => {
-    if (!activePack || escaped) return;
-    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    if (!activePack || finished) return;
+    const id = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+      setRemainingSec((r) => Math.max(0, r - 1));
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [activePack, escaped]);
+  }, [activePack, finished]);
 
   const totalPenaltySec = useMemo(
     () => Object.values(progress).reduce((sum, p) => sum + p.penaltySec, 0),
@@ -125,7 +158,7 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
   }, [activePack, currentLock, currentProg, seed]);
 
   const handleSubmit = (sub: EscapeLockSubmission) => {
-    if (!activePack || !currentLock || !currentProg || currentProg.solved) return;
+    if (!activePack || !currentLock || !currentProg || currentProg.solved || timedOut) return;
     const check = checkLockAttempt(currentLock, sub);
     const penaltyAddedSec = check.ok
       ? 0
@@ -140,6 +173,11 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
       explanation: check.ok ? currentLock.explanation : undefined,
       at: Date.now(),
     };
+
+    if (penaltyAddedSec > 0) {
+      setRemainingSec((r) => Math.max(0, r - penaltyAddedSec));
+      triggerPenaltyFlash(penaltyAddedSec);
+    }
 
     setProgress((prev) => {
       const old = prev[currentLock.id];
@@ -164,11 +202,15 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
   };
 
   const handleRequestHint = () => {
-    if (!currentLock || !currentProg) return;
+    if (!currentLock || !currentProg || timedOut) return;
     const nextHint = currentLock.hints.find(
       (h) => !currentProg.revealedHintIds.includes(h.id),
     );
     if (!nextHint) return;
+    if (nextHint.penaltySec > 0) {
+      setRemainingSec((r) => Math.max(0, r - nextHint.penaltySec));
+      triggerPenaltyFlash(nextHint.penaltySec);
+    }
     setProgress((prev) => {
       const old = prev[currentLock.id];
       return {
@@ -198,6 +240,8 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
     e.target.value = '';
   };
 
+  const isLowTime = remainingSec <= 120 || penaltyFlash !== null;
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
       <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200">
@@ -212,14 +256,33 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
           </button>
 
           {activePack && (
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 font-mono text-base font-bold tabular-nums text-teal-700">
+            <div className="flex items-center gap-2.5">
+              {penaltyFlash && (
+                <span
+                  key={penaltyFlash.id}
+                  role="status"
+                  aria-live="polite"
+                  className="font-mono text-sm font-extrabold tabular-nums text-rose-600 animate-pulse"
+                >
+                  -{penaltyFlash.amount}s
+                </span>
+              )}
+              <span
+                data-testid="escape-local-timer"
+                aria-label="Tiempo restante"
+                className={`inline-flex items-center gap-1.5 font-mono text-base font-bold tabular-nums transition-colors ${
+                  isLowTime ? 'text-rose-600' : 'text-teal-700'
+                }`}
+              >
                 <Clock className="w-4 h-4" aria-hidden="true" />
-                {formatClockEscape(elapsedSec)}
+                {formatClockEscape(remainingSec)}
               </span>
-              {totalPenaltySec > 0 && (
-                <span className="font-mono text-xs font-semibold text-amber-700 tabular-nums">
-                  +{totalPenaltySec}s
+              {totalPenaltySec > 0 && !penaltyFlash && (
+                <span
+                  title="Tiempo total descontado por penalizaciones"
+                  className="font-mono text-xs font-semibold text-rose-600 tabular-nums"
+                >
+                  {formatPenaltyLabel(totalPenaltySec)}
                 </span>
               )}
             </div>
@@ -272,7 +335,8 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
                 >
                   <h2 className="font-bold text-base">{pack.title}</h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    {pack.subject} · {pluralizeEs(pack.locks.length, 'candado', 'candados')}
+                    {pack.subject} · {pluralizeEs(pack.locks.length, 'candado', 'candados')} ·{' '}
+                    {formatClockEscape(pack.defaultDurationSec)}
                   </p>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
                     {pack.description}
@@ -286,7 +350,7 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
           </div>
         )}
 
-        {activePack && !escaped && (
+        {activePack && !finished && (
           <>
             <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
               <div className="flex items-center justify-between text-xs text-slate-600 mb-2 px-1">
@@ -352,27 +416,39 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
           </>
         )}
 
-        {activePack && escaped && (
+        {activePack && finished && (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
             <div className="text-center space-y-2">
-              <Trophy className="w-12 h-12 text-teal-600 mx-auto" aria-hidden="true" />
+              {escaped ? (
+                <Trophy className="w-12 h-12 text-teal-600 mx-auto" aria-hidden="true" />
+              ) : (
+                <Clock className="w-12 h-12 text-rose-500 mx-auto" aria-hidden="true" />
+              )}
               <h1 className="text-2xl font-extrabold tracking-tight">
-                ¡Has completado la sala!
+                {escaped ? '¡Has completado la sala!' : 'Tiempo agotado'}
               </h1>
-              <p className="text-sm text-slate-600">{activePack.title}</p>
+              <p className="text-sm text-slate-600">
+                {escaped
+                  ? activePack.title
+                  : `Has resuelto ${solvedCount} de ${activePack.locks.length} candados antes de llegar a 00:00.`}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
-                <div className="text-xs text-slate-500">Tiempo efectivo</div>
+                <div className="text-xs text-slate-500">Tiempo restante</div>
                 <div className="font-mono text-lg font-bold tabular-nums mt-0.5">
-                  {formatClockEscape(effectiveTimeSec)}
+                  {formatClockEscape(remainingSec)}
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
                 <div className="text-xs text-slate-500">Penalización</div>
-                <div className="font-mono text-lg font-bold tabular-nums mt-0.5">
-                  +{totalPenaltySec}s
+                <div
+                  className={`font-mono text-lg font-bold tabular-nums mt-0.5 ${
+                    totalPenaltySec > 0 ? 'text-rose-600' : ''
+                  }`}
+                >
+                  {formatPenaltyLabel(totalPenaltySec)}
                 </div>
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
@@ -410,7 +486,7 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
         )}
       </main>
 
-      {activePack && !escaped && currentProg && !currentProg.solved && (
+      {activePack && !finished && currentProg && !currentProg.solved && (
         <div className="sm:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-4 py-3">
           <button
             type="button"
