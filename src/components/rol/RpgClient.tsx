@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   ArrowDown,
   ArrowLeft,
@@ -301,7 +302,7 @@ export function RpgClient({ onBack }: { onBack: () => void }) {
             Menú
           </button>
           <span className="text-sm font-bold text-[#0F172A]">Aventura de Rol · Alumno</span>
-          <div className="w-16" />
+          <ProjectorToggleButton compactLabel />
         </header>
 
         <main className="flex-1 w-full max-w-2xl mx-auto px-4 py-8">
@@ -467,13 +468,16 @@ export function RpgClient({ onBack }: { onBack: () => void }) {
       <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
         <header className="bg-white border-b border-[#E2E8F0] px-4 h-16 flex items-center justify-between">
           <span className="text-sm font-bold text-[#0F172A]">Sala {state.roomCode}</span>
-          <button
-            type="button"
-            onClick={() => void handleLeave()}
-            className="text-xs font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
-          >
-            Salir
-          </button>
+          <div className="flex items-center gap-3">
+            <ProjectorToggleButton compactLabel />
+            <button
+              type="button"
+              onClick={() => void handleLeave()}
+              className="text-xs font-medium text-[#64748B] hover:text-[#DC2626] cursor-pointer"
+            >
+              Salir
+            </button>
+          </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center p-6">
@@ -559,6 +563,7 @@ export function RpgClient({ onBack }: { onBack: () => void }) {
                 <Shield className="w-4 h-4" />
               </span>
             )}
+            <ProjectorToggleButton />
             <SoundToggleButton compact />
           </div>
         </div>

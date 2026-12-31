@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
+import { ProjectorToggleButton } from './ProjectorMode';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -441,7 +442,10 @@ export function RealEstateServer({ onBack }: { onBack: () => void }) {
   // LOADING / CONNECTING
   if (!roomState || !roomCode || !hostToken) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 text-center max-w-md w-full flex flex-col items-center gap-4">
           <div className="w-12 h-12 rounded-xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center">
             {connected ? (
@@ -507,6 +511,7 @@ export function RealEstateServer({ onBack }: { onBack: () => void }) {
               />
               {connected ? 'En línea' : 'Reconectando'}
             </span>
+            <ProjectorToggleButton />
             <button
               onClick={onBack}
               className="inline-flex items-center gap-1.5 bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors"
@@ -782,6 +787,7 @@ export function RealEstateServer({ onBack }: { onBack: () => void }) {
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <ProjectorToggleButton />
             <button
               onClick={crearNuevaSala}
               className="inline-flex items-center gap-1.5 bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors"
@@ -1018,6 +1024,7 @@ export function RealEstateServer({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <ProjectorToggleButton />
           <button
             onClick={() => setSoundEnabled((v) => !v)}
             title={soundEnabled ? 'Silenciar avisos' : 'Activar avisos sonoros'}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   ArrowLeft,
   Download,
@@ -211,6 +212,7 @@ export function OrdenEditor({ onBack }: OrdenEditorProps) {
         </span>
 
         <div className="flex items-center gap-2 shrink-0">
+          <ProjectorToggleButton />
           <button
             type="button"
             onClick={handleExportCsv}

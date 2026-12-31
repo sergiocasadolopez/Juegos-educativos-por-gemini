@@ -16,7 +16,6 @@ import {
   Pause,
   Play,
   Plus,
-  Projector,
   Send,
   ShieldCheck,
   Trophy,
@@ -44,6 +43,7 @@ import type {
   EscapeServerToClientMessage,
   EscapeTimerDTO,
 } from '../../escape/protocol';
+import { ProjectorToggleButton, useProjectorMode } from '../ProjectorMode';
 
 interface EscapeServerProps {
   onBack: () => void;
@@ -54,8 +54,6 @@ interface NetworkInterfaceOption {
   label: string;
   ip: string;
 }
-
-const PROJECTOR_KEY = 'je_escape_projector';
 
 function downloadTextFile(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -70,13 +68,7 @@ function downloadTextFile(filename: string, content: string, mime: string) {
 }
 
 export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
-  const [projectorMode, setProjectorMode] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(PROJECTOR_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const { projectorMode } = useProjectorMode();
 
   const [selectedPackId, setSelectedPackId] = useState<string>(
     DEFAULT_ESCAPE_PACKS[0].id,
@@ -103,18 +95,6 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const autoResumedRef = useRef(false);
-
-  const toggleProjector = () => {
-    setProjectorMode((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(PROJECTOR_KEY, next ? '1' : '0');
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  };
 
   const handleServerMessage = useCallback((msg: EscapeServerToClientMessage) => {
     switch (msg.type) {
@@ -283,15 +263,15 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
   };
 
   const pageCls = projectorMode
-    ? 'min-h-screen bg-[#0F172A] text-slate-100'
+    ? 'min-h-screen bg-[#020617] text-[#F8FAFC]'
     : 'min-h-screen bg-[#F8FAFC] text-slate-900';
   const cardCls = projectorMode
-    ? 'bg-slate-800/90 border-slate-700 text-slate-100'
+    ? 'bg-[#0F172A] border-[#334155] text-[#F8FAFC]'
     : 'bg-white border-slate-200 text-slate-900';
   const mutedCls = projectorMode ? 'text-slate-300' : 'text-slate-600';
   const faintCls = projectorMode ? 'text-slate-400' : 'text-slate-500';
   const btnSecondaryCls = projectorMode
-    ? 'border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700'
+    ? 'border-[#475569] bg-[#1E293B] text-[#F8FAFC] hover:bg-[#334155]'
     : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100';
 
   const port = window.location.port ? `:${window.location.port}` : '';
@@ -328,21 +308,8 @@ export function EscapeServer({ onBack, onOpenEditor }: EscapeServerProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleProjector}
-              className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                projectorMode
-                  ? 'border-teal-500 bg-teal-900/60 text-teal-100 hover:bg-teal-800/70'
-                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Projector className="w-4 h-4" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {projectorMode ? 'Salir de proyector' : 'Modo proyector'}
-              </span>
-            </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <ProjectorToggleButton compactLabel />
             {roomCode && (
               <button
                 type="button"

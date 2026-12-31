@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -344,9 +345,12 @@ export function RpgStoryEditor({ onBack }: { onBack: () => void }) {
               Creador de Historias
             </h1>
           </div>
-          <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
-            Compatible con archivos .json (Adventure Builder v1)
-          </span>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
+              Compatible con archivos .json (Adventure Builder v1)
+            </span>
+            <ProjectorToggleButton compactLabel />
+          </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center p-6">
@@ -498,6 +502,7 @@ export function RpgStoryEditor({ onBack }: { onBack: () => void }) {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <ProjectorToggleButton />
           <div className="hidden md:flex items-center bg-[#F1F5F9] p-1 rounded-lg mr-1">
             <button
               type="button"

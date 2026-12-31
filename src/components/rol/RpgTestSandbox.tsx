@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -666,6 +667,7 @@ export function RpgTestSandbox({ onBack }: { onBack: () => void }) {
               ))}
             </select>
           )}
+          <ProjectorToggleButton />
           <SoundToggleButton />
           <button
             type="button"

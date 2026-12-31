@@ -21,6 +21,7 @@ import {
   getEcosystemStatusLabel,
 } from '../../pesca/pescaLogic';
 import { usePescaSocket } from '../../pesca/pescaSocket';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import type {
   PescaClientToServerMessage,
   PescaRoomStateDTO,
@@ -254,7 +255,10 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
   // CHECKING SESSION ON TAB REFRESH
   if (!session && checkingResume && connected) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="w-full max-w-sm bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 text-center flex flex-col items-center gap-3">
           <RefreshCw className="w-6 h-6 text-[#0284C7] animate-spin" />
           <p className="text-sm font-medium text-[#475569]">
@@ -268,7 +272,10 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
   // JOIN SCREEN
   if (!session || !roomState) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <form
           onSubmit={handleJoin}
           className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 md:p-8 flex flex-col gap-5"
@@ -369,7 +376,10 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
   // LOBBY WAITING SCREEN
   if (roomState.phase === 'lobby') {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 md:p-8 text-center flex flex-col gap-4">
           <div className="text-xs font-medium text-[#64748B]">
             Sala{' '}
@@ -421,6 +431,9 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] p-4 sm:p-6 flex flex-col items-center">
         <div className="w-full max-w-2xl flex flex-col gap-4">
+          <div className="flex justify-end">
+            <ProjectorToggleButton compactLabel />
+          </div>
           <div
             className={`border font-semibold text-sm text-center py-3 px-4 rounded-xl ${
               status === 'colapsado'
@@ -596,37 +609,40 @@ export function FishingClient({ onBack }: { onBack: () => void }) {
             </div>
           </div>
 
-          <div className="text-right shrink-0">
-            <div
-              className={`inline-flex items-center gap-1.5 text-2xl font-mono font-bold tabular-nums ${
-                isUrgent10s || roomState.timer.locked
-                  ? isDebrief
-                    ? 'text-[#0284C7]'
-                    : 'text-[#DC2626]'
-                  : roomState.timer.remainingSec <= 30
-                    ? 'text-[#D97706]'
-                    : 'text-[#0F172A]'
-              }`}
-            >
-              <Clock className="w-4 h-4" />
-              {isDebrief ? 'Pausa' : formatClock(roomState.timer.remainingSec)}
-            </div>
-            {!isDebrief && (
-              <div className="w-28 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden ml-auto mt-1">
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    roomState.timer.locked || isUrgent10s
-                      ? 'bg-[#DC2626]'
-                      : ratioTimer <= 0.25
-                        ? 'bg-[#D97706]'
-                        : 'bg-[#0284C7]'
-                  }`}
-                  style={{
-                    width: `${Math.max(0, Math.min(100, ratioTimer * 100))}%`,
-                  }}
-                />
+          <div className="flex items-center gap-2 shrink-0">
+            <ProjectorToggleButton />
+            <div className="text-right shrink-0">
+              <div
+                className={`inline-flex items-center gap-1.5 text-2xl font-mono font-bold tabular-nums ${
+                  isUrgent10s || roomState.timer.locked
+                    ? isDebrief
+                      ? 'text-[#0284C7]'
+                      : 'text-[#DC2626]'
+                    : roomState.timer.remainingSec <= 30
+                      ? 'text-[#D97706]'
+                      : 'text-[#0F172A]'
+                }`}
+              >
+                <Clock className="w-4 h-4" />
+                {isDebrief ? 'Pausa' : formatClock(roomState.timer.remainingSec)}
               </div>
-            )}
+              {!isDebrief && (
+                <div className="w-28 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden ml-auto mt-1">
+                  <div
+                    className={`h-full transition-all duration-300 ${
+                      roomState.timer.locked || isUrgent10s
+                        ? 'bg-[#DC2626]'
+                        : ratioTimer <= 0.25
+                          ? 'bg-[#D97706]'
+                          : 'bg-[#0284C7]'
+                    }`}
+                    style={{
+                      width: `${Math.max(0, Math.min(100, ratioTimer * 100))}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

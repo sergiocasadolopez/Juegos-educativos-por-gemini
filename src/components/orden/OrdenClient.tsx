@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -261,16 +262,19 @@ export function OrdenClient({ onBack }: OrdenClientProps) {
           {roomState ? `${teamName} · Sala ${roomState.roomCode}` : 'Línea de Orden · Alumno'}
         </span>
 
-        {roomState && roomState.phase === 'playing' && (
-          <span
-            className={`text-sm font-bold font-mono tabular-nums inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
-              roomState.timer.remainingSec <= 10 ? 'text-rose-600' : 'text-slate-800'
-            }`}
-          >
-            <Timer className="w-4 h-4" />
-            {formatClockOrden(roomState.timer.remainingSec)}
-          </span>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {roomState && roomState.phase === 'playing' && (
+            <span
+              className={`text-sm font-bold font-mono tabular-nums inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                roomState.timer.remainingSec <= 10 ? 'text-rose-600' : 'text-slate-800'
+              }`}
+            >
+              <Timer className="w-4 h-4" />
+              {formatClockOrden(roomState.timer.remainingSec)}
+            </span>
+          )}
+          <ProjectorToggleButton compactLabel />
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 py-6 pb-24 flex flex-col gap-4">

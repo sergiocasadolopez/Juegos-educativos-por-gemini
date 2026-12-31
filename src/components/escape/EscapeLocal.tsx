@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -287,6 +288,7 @@ export function EscapeLocal({ onBack }: EscapeLocalProps) {
               )}
             </div>
           )}
+          <ProjectorToggleButton />
         </div>
       </header>
 

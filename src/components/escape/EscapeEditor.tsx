@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   AlertTriangle,
   ArrowDown,
@@ -258,7 +259,8 @@ export function EscapeEditor({ onBack }: EscapeEditorProps) {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <ProjectorToggleButton />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}

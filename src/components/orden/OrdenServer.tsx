@@ -9,7 +9,6 @@ import {
   EyeOff,
   FileSpreadsheet,
   FileText,
-  Monitor,
   Pause,
   Play,
   Plus,
@@ -41,12 +40,11 @@ import type {
 import { downloadTextFile } from './OrdenMechanics';
 import { OrdenOverlayView } from './OrdenOverlayView';
 import { TimelinePreview } from './OrdenTimelineBoard';
+import { ProjectorToggleButton, useProjectorMode } from '../ProjectorMode';
 
 interface OrdenServerProps {
   onBack: () => void;
 }
-
-const PROJECTOR_KEY = 'je_orden_projector';
 
 export function OrdenServer({ onBack }: OrdenServerProps) {
   const [selectedPackId, setSelectedPackId] = useState(DEFAULT_ORDEN_PACKS[0].id);
@@ -62,26 +60,8 @@ export function OrdenServer({ onBack }: OrdenServerProps) {
   const [selectedIp, setSelectedIp] = useState<string>('');
   const [port, setPort] = useState(3000);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [projector, setProjector] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(PROJECTOR_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const { projectorMode: projector } = useProjectorMode();
   const autoResumedRef = useRef(false);
-
-  const toggleProjector = () => {
-    setProjector((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(PROJECTOR_KEY, next ? '1' : '0');
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  };
 
   useEffect(() => {
     fetch('/api/network-info')
@@ -270,13 +250,13 @@ export function OrdenServer({ onBack }: OrdenServerProps) {
     ? roomState.teams.filter((t) => t.submitted).length
     : 0;
   const shellClass = projector
-    ? 'min-h-screen bg-[#0F172A] text-white flex flex-col'
+    ? 'min-h-screen bg-[#020617] text-[#F8FAFC] flex flex-col'
     : 'min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col';
   const headerClass = projector
-    ? 'bg-[#0F172A] border-b border-slate-700 px-4 md:px-8 h-16 flex items-center justify-between gap-4'
+    ? 'bg-[#0F172A] border-b border-[#334155] px-4 md:px-8 h-16 flex items-center justify-between gap-4'
     : 'bg-white border-b border-slate-200 px-4 md:px-8 h-16 flex items-center justify-between gap-4';
   const cardClass = projector
-    ? 'bg-slate-900 border border-slate-700 rounded-2xl p-5'
+    ? 'bg-[#0F172A] border border-[#334155] rounded-2xl p-5'
     : 'bg-white border border-slate-200 rounded-2xl p-5';
 
   return (
@@ -297,18 +277,7 @@ export function OrdenServer({ onBack }: OrdenServerProps) {
           Línea de Orden y Conexiones · Profesor
         </span>
 
-        <button
-          type="button"
-          onClick={toggleProjector}
-          className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
-            projector
-              ? 'bg-indigo-600 border-indigo-400 text-white hover:bg-indigo-500'
-              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          <Monitor className="w-3.5 h-3.5" />
-          {projector ? 'Proyector activo' : 'Modo proyector'}
-        </button>
+        <ProjectorToggleButton compactLabel />
       </header>
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-6">

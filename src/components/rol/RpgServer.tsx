@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import QRCode from 'qrcode';
 import {
   ArrowLeft,
@@ -384,7 +385,10 @@ export function RpgServer({ onBack }: { onBack: () => void }) {
             Menú
           </button>
           <span className="text-sm font-bold text-[#0F172A]">Aventura de Rol · Profesor</span>
-          <span className="text-xs text-[#64748B]">Conectando…</span>
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline text-xs text-[#64748B]">Conectando…</span>
+            <ProjectorToggleButton compactLabel />
+          </div>
         </header>
         <div className="flex-1 flex items-center justify-center p-6 text-sm text-[#475569]">
           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
@@ -423,6 +427,7 @@ export function RpgServer({ onBack }: { onBack: () => void }) {
               {connected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
               {connected ? 'Servidor activo' : 'Sin conexión'}
             </span>
+            <ProjectorToggleButton />
             <SoundToggleButton />
             <button
               type="button"
@@ -869,6 +874,7 @@ export function RpgServer({ onBack }: { onBack: () => void }) {
             <span className="hidden sm:inline">Informe</span>
           </button>
 
+          <ProjectorToggleButton />
           <button
             type="button"
             onClick={() =>

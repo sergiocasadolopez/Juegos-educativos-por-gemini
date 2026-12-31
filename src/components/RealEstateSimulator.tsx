@@ -30,6 +30,7 @@ import {
   PiramideChart,
   RentabilidadChart,
 } from './RealEstateCharts';
+import { ProjectorToggleButton } from './ProjectorMode';
 
 interface FilaInput {
   b: string;
@@ -326,7 +327,10 @@ export function RealEstateSimulator({ onBack }: { onBack: () => void }) {
 
   if (!simulador) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="w-full max-w-xl bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 flex flex-col gap-5">
           <div className="text-center flex flex-col items-center gap-2">
             <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] text-[#059669] flex items-center justify-center">
@@ -415,6 +419,7 @@ export function RealEstateSimulator({ onBack }: { onBack: () => void }) {
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <ProjectorToggleButton />
             <button
               onClick={() => {
                 setSimulador(null);
@@ -636,6 +641,7 @@ export function RealEstateSimulator({ onBack }: { onBack: () => void }) {
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <ProjectorToggleButton />
           <button
             onClick={guardarPartida}
             className="inline-flex items-center gap-1.5 bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors"

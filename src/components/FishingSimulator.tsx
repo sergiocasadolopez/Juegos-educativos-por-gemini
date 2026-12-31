@@ -18,6 +18,7 @@ import {
 } from 'recharts';
 import * as config from '../pesca/config';
 import { SimuladorPesca } from '../pesca/simulador';
+import { ProjectorToggleButton } from './ProjectorMode';
 
 function formatearK(valor: number): string {
   if (valor >= 1000) {
@@ -183,7 +184,10 @@ export function FishingSimulator({ onBack }: { onBack: () => void }) {
 
   if (!simulador) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="w-full max-w-xl bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 flex flex-col gap-5">
           <div className="text-center flex flex-col items-center gap-2">
             <div className="w-11 h-11 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
@@ -291,6 +295,7 @@ export function FishingSimulator({ onBack }: { onBack: () => void }) {
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <ProjectorToggleButton />
           <button
             onClick={() => {
               setSimulador(null);

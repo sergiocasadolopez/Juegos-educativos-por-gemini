@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   ArrowLeft,
   ArrowRight,
@@ -140,9 +141,12 @@ export function OrdenLocal({ onBack }: OrdenLocalProps) {
           <ArrowLeft className="w-4 h-4" />
           Volver al menú
         </button>
-        <span className="text-sm font-bold text-slate-900 whitespace-nowrap truncate">
-          Línea de Orden · Modo Local
-        </span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="hidden sm:inline text-sm font-bold text-slate-900 whitespace-nowrap truncate">
+            Línea de Orden · Modo Local
+          </span>
+          <ProjectorToggleButton compactLabel />
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-6 py-8">

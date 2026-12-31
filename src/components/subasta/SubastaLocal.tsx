@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -406,11 +407,14 @@ export function SubastaLocal({ onBack }: SubastaLocalProps) {
             Subasta del Conocimiento · Práctica local (1 pantalla)
           </span>
         </div>
-        {phase !== 'setup' && (
-          <span className="text-xs font-mono text-[#475569] tabular-nums">
-            Ronda {roundIdx + 1} / {pack.rounds.length}
-          </span>
-        )}
+        <div className="flex items-center gap-3 shrink-0">
+          {phase !== 'setup' && (
+            <span className="hidden sm:inline text-xs font-mono text-[#475569] tabular-nums">
+              Ronda {roundIdx + 1} / {pack.rounds.length}
+            </span>
+          )}
+          <ProjectorToggleButton compactLabel />
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 py-6 flex flex-col gap-5">

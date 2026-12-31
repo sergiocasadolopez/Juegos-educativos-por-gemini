@@ -43,3 +43,379 @@
     animation: none;
   }
 }
+
+/* Global high-contrast projector mode (unified with FishingServer palette) */
+html.projector-mode,
+html.projector-mode body {
+  background-color: #020617;
+  color: #f8fafc;
+  color-scheme: dark;
+}
+
+html.projector-mode button:focus-visible,
+html.projector-mode input:focus-visible,
+html.projector-mode select:focus-visible,
+html.projector-mode textarea:focus-visible,
+html.projector-mode a:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* Outer page canvases */
+html.projector-mode .min-h-screen,
+html.projector-mode .h-screen {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+/* Elevated surfaces (headers, cards, modals, panels) */
+html.projector-mode .bg-white,
+html.projector-mode .bg-white\/95,
+html.projector-mode .bg-white\/90,
+html.projector-mode .bg-white\/80 {
+  background-color: #0f172a;
+}
+
+html.projector-mode header,
+html.projector-mode nav {
+  border-color: #334155;
+}
+
+/* Sub-cards, strips, secondary surfaces */
+html.projector-mode .bg-\[\#F8FAFC\]:not(body):not(.min-h-screen):not(.h-screen),
+html.projector-mode .bg-slate-50:not(body):not(.min-h-screen):not(.h-screen),
+html.projector-mode .bg-slate-50\/80:not(body):not(.min-h-screen):not(.h-screen),
+html.projector-mode .bg-gray-50:not(body):not(.min-h-screen):not(.h-screen),
+html.projector-mode .bg-\[\#F1F5F9\],
+html.projector-mode .bg-slate-100,
+html.projector-mode .bg-gray-100 {
+  background-color: #1e293b;
+}
+
+html.projector-mode .bg-\[\#E2E8F0\],
+html.projector-mode .bg-slate-200,
+html.projector-mode .bg-gray-200 {
+  background-color: #334155;
+}
+
+/* Form controls */
+html.projector-mode input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.projector-mode select,
+html.projector-mode textarea {
+  background-color: #020617;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+html.projector-mode input::placeholder,
+html.projector-mode textarea::placeholder {
+  color: #64748b;
+}
+
+/* Dark primary buttons remain distinct on dark cards */
+html.projector-mode button.bg-\[\#0F172A\],
+html.projector-mode button.bg-slate-900 {
+  background-color: #1e293b;
+  border: 1px solid #475569;
+  color: #f8fafc;
+}
+
+html.projector-mode button.bg-\[\#0F172A\]:hover,
+html.projector-mode button.bg-slate-900:hover {
+  background-color: #334155;
+}
+
+html.projector-mode button:disabled.disabled\:bg-\[\#CBD5E1\],
+html.projector-mode button:disabled.disabled\:bg-slate-300 {
+  background-color: #1e293b;
+  color: #64748b;
+  border: 1px solid #334155;
+}
+
+/* Hover overrides for light surfaces */
+html.projector-mode .hover\:bg-white:hover,
+html.projector-mode .hover\:bg-\[\#F8FAFC\]:hover,
+html.projector-mode .hover\:bg-slate-50:hover,
+html.projector-mode .hover\:bg-\[\#F1F5F9\]:hover,
+html.projector-mode .hover\:bg-slate-100:hover,
+html.projector-mode .hover\:bg-\[\#E2E8F0\]:hover,
+html.projector-mode .hover\:bg-slate-200:hover {
+  background-color: #334155;
+}
+
+html.projector-mode .hover\:text-\[\#0F172A\]:hover,
+html.projector-mode .hover\:text-slate-900:hover {
+  color: #f8fafc;
+}
+
+/* Soft tinted alerts / badges / secondary accent buttons */
+html.projector-mode .bg-\[\#FEF2F2\],
+html.projector-mode .bg-rose-50,
+html.projector-mode .bg-red-50 {
+  background-color: #450a0a;
+}
+
+html.projector-mode .bg-\[\#FFF1F2\],
+html.projector-mode .bg-rose-100 {
+  background-color: #4c0519;
+}
+
+html.projector-mode .hover\:bg-\[\#FFE4E6\]:hover,
+html.projector-mode .hover\:bg-rose-100:hover {
+  background-color: #881337;
+}
+
+html.projector-mode .bg-\[\#ECFDF5\],
+html.projector-mode .bg-\[\#F0FDF4\],
+html.projector-mode .bg-emerald-50 {
+  background-color: #022c22;
+}
+
+html.projector-mode .bg-\[\#FFFBEB\],
+html.projector-mode .bg-\[\#FEF3C7\],
+html.projector-mode .bg-amber-50,
+html.projector-mode .bg-amber-100 {
+  background-color: #451a03;
+}
+
+html.projector-mode .hover\:bg-\[\#FEF3C7\]:hover,
+html.projector-mode .hover\:bg-amber-100:hover {
+  background-color: #78350f;
+}
+
+html.projector-mode .bg-\[\#FFF7ED\],
+html.projector-mode .bg-orange-50 {
+  background-color: #431407;
+}
+
+html.projector-mode .bg-\[\#EFF6FF\],
+html.projector-mode .bg-\[\#E0F2FE\],
+html.projector-mode .bg-sky-50,
+html.projector-mode .bg-blue-50 {
+  background-color: #082f49;
+}
+
+html.projector-mode .bg-\[\#EEF2FF\],
+html.projector-mode .bg-indigo-50 {
+  background-color: #1e1b4b;
+}
+
+html.projector-mode .hover\:bg-\[\#E0E7FF\]:hover,
+html.projector-mode .hover\:bg-indigo-100:hover {
+  background-color: #312e81;
+}
+
+html.projector-mode .bg-\[\#F0FDFA\],
+html.projector-mode .bg-teal-50 {
+  background-color: #042f2e;
+}
+
+html.projector-mode .hover\:bg-\[\#CCFBF1\]:hover,
+html.projector-mode .hover\:bg-teal-100:hover {
+  background-color: #115e59;
+}
+
+/* Primary text hierarchy */
+html.projector-mode .text-\[\#0F172A\],
+html.projector-mode .text-slate-900,
+html.projector-mode .text-slate-950,
+html.projector-mode .text-slate-800,
+html.projector-mode .text-gray-900,
+html.projector-mode .text-gray-800 {
+  color: #f8fafc;
+}
+
+html.projector-mode .text-\[\#334155\],
+html.projector-mode .text-slate-700,
+html.projector-mode .text-gray-700 {
+  color: #e2e8f0;
+}
+
+html.projector-mode .text-\[\#475569\],
+html.projector-mode .text-slate-600,
+html.projector-mode .text-gray-600 {
+  color: #cbd5e1;
+}
+
+html.projector-mode .text-\[\#64748B\],
+html.projector-mode .text-slate-500,
+html.projector-mode .text-gray-500 {
+  color: #94a3b8;
+}
+
+/* Accent text tuned for dark backgrounds */
+html.projector-mode .text-\[\#059669\],
+html.projector-mode .text-\[\#047857\],
+html.projector-mode .text-\[\#065F46\],
+html.projector-mode .text-\[\#166534\],
+html.projector-mode .text-emerald-700,
+html.projector-mode .text-emerald-800,
+html.projector-mode .text-emerald-900,
+html.projector-mode .text-emerald-950 {
+  color: #6ee7b7;
+}
+
+html.projector-mode .text-\[\#0284C7\],
+html.projector-mode .text-\[\#0369A1\],
+html.projector-mode .text-sky-700,
+html.projector-mode .text-blue-700 {
+  color: #7dd3fc;
+}
+
+html.projector-mode .text-\[\#B45309\],
+html.projector-mode .text-\[\#92400E\],
+html.projector-mode .text-\[\#9A3412\],
+html.projector-mode .text-amber-700,
+html.projector-mode .text-amber-800,
+html.projector-mode .text-amber-900,
+html.projector-mode .text-amber-950 {
+  color: #fde68a;
+}
+
+html.projector-mode .text-\[\#DC2626\],
+html.projector-mode .text-\[\#B91C1C\],
+html.projector-mode .text-\[\#991B1B\],
+html.projector-mode .text-\[\#9F1239\],
+html.projector-mode .text-\[\#881337\],
+html.projector-mode .text-\[\#BE123C\],
+html.projector-mode .text-rose-600,
+html.projector-mode .text-rose-700,
+html.projector-mode .text-rose-800,
+html.projector-mode .text-rose-900,
+html.projector-mode .text-rose-950 {
+  color: #fda4af;
+}
+
+html.projector-mode .text-\[\#4F46E5\],
+html.projector-mode .text-\[\#3730A3\],
+html.projector-mode .text-indigo-700,
+html.projector-mode .text-indigo-800,
+html.projector-mode .text-indigo-900,
+html.projector-mode .text-indigo-950 {
+  color: #c7d2fe;
+}
+
+html.projector-mode .text-\[\#0F766E\],
+html.projector-mode .text-\[\#115E59\],
+html.projector-mode .text-teal-600,
+html.projector-mode .text-teal-700,
+html.projector-mode .text-teal-800,
+html.projector-mode .text-teal-900,
+html.projector-mode .text-teal-950 {
+  color: #5eead4;
+}
+
+/* Borders and dividers */
+html.projector-mode .border-\[\#E2E8F0\],
+html.projector-mode .border-slate-200,
+html.projector-mode .border-slate-200\/80,
+html.projector-mode .border-slate-100,
+html.projector-mode .border-gray-200 {
+  border-color: #334155;
+}
+
+html.projector-mode .border-\[\#CBD5E1\],
+html.projector-mode .border-slate-300,
+html.projector-mode .border-gray-300 {
+  border-color: #475569;
+}
+
+html.projector-mode .border-\[\#FECACA\],
+html.projector-mode .border-\[\#FCA5A5\],
+html.projector-mode .border-\[\#FECDD3\],
+html.projector-mode .border-rose-200,
+html.projector-mode .border-rose-300 {
+  border-color: #9f1239;
+}
+
+html.projector-mode .border-\[\#FDE68A\],
+html.projector-mode .border-\[\#FDBA74\],
+html.projector-mode .border-amber-200,
+html.projector-mode .border-amber-300 {
+  border-color: #b45309;
+}
+
+html.projector-mode .border-\[\#A7F3D0\],
+html.projector-mode .border-\[\#BBF7D0\],
+html.projector-mode .border-emerald-200,
+html.projector-mode .border-emerald-300 {
+  border-color: #047857;
+}
+
+html.projector-mode .border-\[\#C7D2FE\],
+html.projector-mode .border-indigo-200,
+html.projector-mode .border-indigo-300 {
+  border-color: #4338ca;
+}
+
+html.projector-mode .border-\[\#99F6E4\],
+html.projector-mode .border-teal-200,
+html.projector-mode .border-teal-300 {
+  border-color: #0f766e;
+}
+
+html.projector-mode .divide-\[\#E2E8F0\] > :not(:last-child),
+html.projector-mode .divide-slate-200 > :not(:last-child),
+html.projector-mode .divide-slate-200\/80 > :not(:last-child),
+html.projector-mode .divide-slate-100 > :not(:last-child) {
+  border-color: #1e293b;
+}
+
+/* Keep solid high-contrast projector toggle button exact */
+html.projector-mode button[data-projector-toggle="true"][aria-pressed="true"] {
+  background-color: #38bdf8;
+  border-color: #38bdf8;
+  color: #020617;
+}
+
+html.projector-mode button[data-projector-toggle="true"][aria-pressed="true"]:hover {
+  background-color: #7dd3fc;
+}
+
+/* Keep QR codes strictly black-on-white so they always scan from a projector */
+html.projector-mode [data-qr-surface="true"],
+html.projector-mode div.bg-white:has(> img[alt*="QR" i]),
+html.projector-mode img[alt*="QR" i] {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+}
+
+/* High-contrast chart readability (Recharts SVG) */
+html.projector-mode .recharts-cartesian-grid line {
+  stroke: #334155 !important;
+}
+
+html.projector-mode .recharts-cartesian-axis-line,
+html.projector-mode .recharts-cartesian-axis-tick-line {
+  stroke: #475569 !important;
+}
+
+html.projector-mode .recharts-cartesian-axis-tick-value,
+html.projector-mode .recharts-cartesian-axis-tick text {
+  fill: #cbd5e1 !important;
+  font-size: 12px !important;
+}
+
+html.projector-mode .recharts-legend-item-text {
+  color: #e2e8f0 !important;
+}
+
+html.projector-mode .recharts-default-tooltip {
+  background-color: #020617 !important;
+  border: 1px solid #475569 !important;
+  color: #f8fafc !important;
+}
+
+html.projector-mode .recharts-tooltip-label,
+html.projector-mode .recharts-tooltip-item {
+  color: #f8fafc !important;
+}
+
+@media print {
+  html.projector-mode,
+  html.projector-mode body {
+    background-color: #ffffff;
+    color: #0f172a;
+    color-scheme: light;
+  }
+}

@@ -11,7 +11,6 @@ import {
   EyeOff,
   FileEdit,
   Gavel,
-  Monitor,
   Pause,
   Play,
   SkipForward,
@@ -39,13 +38,12 @@ import {
 } from '../../subasta/subastaLogic';
 import { useSubastaSocket } from '../../subasta/subastaSocket';
 import { SubastaLeaderboards } from './SubastaLeaderboards';
+import { ProjectorToggleButton, useProjectorMode } from '../ProjectorMode';
 
 interface SubastaServerProps {
   onBack: () => void;
   onOpenEditor: () => void;
 }
-
-const CONTRAST_KEY = 'je_subasta_high_contrast';
 
 function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
   const blob = new Blob([content], { type: mime });
@@ -65,13 +63,7 @@ export function SubastaServer({ onBack, onOpenEditor }: SubastaServerProps) {
   const [state, setState] = useState<SubastaRoomStateDTO | null>(null);
   const [privateHost, setPrivateHost] = useState<SubastaHostPrivateDTO | null>(null);
   const [showPrivateDrawer, setShowPrivateDrawer] = useState(false);
-  const [highContrast, setHighContrast] = useState(() => {
-    try {
-      return localStorage.getItem(CONTRAST_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const { projectorMode: highContrast } = useProjectorMode();
   const [lanIps, setLanIps] = useState<string[]>([]);
   const [selectedIp, setSelectedIp] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -82,18 +74,6 @@ export function SubastaServer({ onBack, onOpenEditor }: SubastaServerProps) {
   const [customRewardMap, setCustomRewardMap] = useState<Record<string, string>>({});
   const [selectedEditRoundId, setSelectedEditRoundId] = useState<string>('');
   const [checkedAutoResume, setCheckedAutoResume] = useState(false);
-
-  const toggleHighContrast = () => {
-    setHighContrast((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(CONTRAST_KEY, next ? '1' : '0');
-      } catch {
-        // Ignore storage error
-      }
-      return next;
-    });
-  };
 
   useEffect(() => {
     fetch('/api/network-info')
@@ -259,9 +239,9 @@ export function SubastaServer({ onBack, onOpenEditor }: SubastaServerProps) {
     onBack();
   };
 
-  const bg = highContrast ? 'bg-[#0F172A] text-white' : 'bg-[#F8FAFC] text-[#0F172A]';
+  const bg = highContrast ? 'bg-[#020617] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]';
   const card = highContrast
-    ? 'bg-[#1E293B] border-[#475569] text-white'
+    ? 'bg-[#0F172A] border-[#334155] text-[#F8FAFC]'
     : 'bg-white border-[#E2E8F0] text-[#0F172A]';
   const muted = highContrast ? 'text-[#CBD5E1]' : 'text-[#475569]';
   const inputCls = highContrast
@@ -275,7 +255,10 @@ export function SubastaServer({ onBack, onOpenEditor }: SubastaServerProps) {
 
   if (!hostSession || !state) {
     return (
-      <div className={`min-h-screen flex items-center justify-center p-6 ${bg}`}>
+      <div className={`min-h-screen flex items-center justify-center p-6 relative ${bg}`}>
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="text-center flex flex-col items-center gap-3">
           <Gavel className="w-8 h-8 text-[#9F1239]" />
           <p className="text-base font-semibold">Preparando sala de Subasta del Conocimiento...</p>
@@ -324,18 +307,7 @@ export function SubastaServer({ onBack, onOpenEditor }: SubastaServerProps) {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={toggleHighContrast}
-            className={`min-h-[38px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              highContrast
-                ? 'border-[#64748B] bg-[#1E293B] text-white'
-                : 'border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F8FAFC]'
-            }`}
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            {highContrast ? 'Modo claro' : 'Proyector'}
-          </button>
+          <ProjectorToggleButton compactLabel />
 
           {privateHost && (state.phase === 'auction' || state.phase === 'solving') && (
             <button

@@ -17,6 +17,7 @@ import type {
 } from '../inmobiliario/protocol';
 import { fmtEur } from '../inmobiliario/simulador';
 import { useClassroomSocket } from '../inmobiliario/useClassroomSocket';
+import { ProjectorToggleButton } from './ProjectorMode';
 
 function formatClock(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));
@@ -255,7 +256,10 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   // CHECKING SESSION ON TAB REFRESH
   if (!session && checkingResume && connected) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="w-full max-w-sm bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-8 text-center flex flex-col items-center gap-3">
           <RefreshCw className="w-6 h-6 text-[#0284C7] animate-spin" />
           <p className="text-sm font-medium text-[#475569]">
@@ -269,7 +273,10 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   // JOIN SCREEN
   if (!session || !roomState) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <form
           onSubmit={handleJoin}
           className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 md:p-8 flex flex-col gap-5"
@@ -368,7 +375,10 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
   // LOBBY WAITING SCREEN
   if (roomState.phase === 'lobby') {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6">
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 sm:p-6 relative">
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-6 md:p-8 text-center flex flex-col gap-4">
           <div className="text-xs font-medium text-[#64748B]">
             Sala <span className="font-mono font-semibold text-[#0284C7]">{session.roomCode}</span>
@@ -413,6 +423,9 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] p-4 sm:p-6 flex flex-col items-center">
         <div className="w-full max-w-2xl flex flex-col gap-4">
+          <div className="flex justify-end">
+            <ProjectorToggleButton compactLabel />
+          </div>
           <div className="bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] font-semibold text-sm text-center py-3 px-4 rounded-xl">
             Simulación finalizada · Clasificación
           </div>
@@ -550,7 +563,9 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
             </div>
           </div>
 
-          <div className="text-right shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <ProjectorToggleButton />
+            <div className="text-right shrink-0">
             <div
               className={`inline-flex items-center gap-1.5 text-2xl font-mono font-bold tabular-nums ${
                 isUrgent10s || roomState.timer.locked
@@ -574,6 +589,7 @@ export function RealEstateClient({ onBack }: { onBack: () => void }) {
                 }`}
                 style={{ width: `${Math.max(0, Math.min(100, ratioTimer * 100))}%` }}
               />
+            </div>
             </div>
           </div>
         </header>

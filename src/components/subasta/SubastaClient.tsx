@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ProjectorToggleButton } from '../ProjectorMode';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -229,9 +230,12 @@ export function SubastaClient({ initialRoomCode = '', onBack }: SubastaClientPro
             <ArrowLeft className="w-4 h-4" />
             Volver al menú
           </button>
-          <span className="text-xs text-[#64748B] whitespace-nowrap">
-            {connected ? 'Conectado' : 'Conectando...'}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
+              {connected ? 'Conectado' : 'Conectando...'}
+            </span>
+            <ProjectorToggleButton compactLabel />
+          </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center p-4">
@@ -324,16 +328,19 @@ export function SubastaClient({ initialRoomCode = '', onBack }: SubastaClientPro
           </div>
         </div>
 
-        {(state.phase === 'auction' || state.phase === 'solving') && (
-          <div
-            className={`inline-flex items-center gap-1.5 font-mono text-sm font-bold tabular-nums shrink-0 ${
-              state.timer.remainingSec <= 10 ? 'text-[#BE123C] urgent-pulse' : 'text-[#0F172A]'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            {formatClockSubasta(state.timer.remainingSec)}
-          </div>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {(state.phase === 'auction' || state.phase === 'solving') && (
+            <div
+              className={`inline-flex items-center gap-1.5 font-mono text-sm font-bold tabular-nums shrink-0 ${
+                state.timer.remainingSec <= 10 ? 'text-[#BE123C] urgent-pulse' : 'text-[#0F172A]'
+              }`}
+            >
+              <Clock className="w-4 h-4" />
+              {formatClockSubasta(state.timer.remainingSec)}
+            </div>
+          )}
+          <ProjectorToggleButton />
+        </div>
       </header>
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-5 flex flex-col gap-5">

@@ -41,6 +41,7 @@ import { RpgClient } from './components/rol/RpgClient';
 import { RpgServer } from './components/rol/RpgServer';
 import { RpgStoryEditor } from './components/rol/RpgStoryEditor';
 import { RpgTestSandbox } from './components/rol/RpgTestSandbox';
+import { ProjectorToggleButton } from './components/ProjectorMode';
 
 type SimuladorActivo =
   | 'menu'
@@ -214,9 +215,12 @@ export function App() {
             Juegos Educativos
           </span>
         </div>
-        <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
-          Simuladores económicos · Dinámicas de aula
-        </span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="hidden sm:inline text-xs text-[#64748B] whitespace-nowrap">
+            Simuladores económicos · Dinámicas de aula
+          </span>
+          <ProjectorToggleButton compactLabel />
+        </div>
       </header>
 
       {/* Main Launcher */}

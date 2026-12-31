@@ -15,7 +15,6 @@ import {
   Fish,
   Lock,
   MessageSquare,
-  Monitor,
   Pause,
   Play,
   RefreshCw,
@@ -56,13 +55,12 @@ import {
   PopulationChart,
   ProfitVsSustainabilityChart,
 } from './FishingCharts';
+import { ProjectorToggleButton, useProjectorMode } from '../ProjectorMode';
 
 interface NetworkInfo {
   lanIps: string[];
   port: number;
 }
-
-const PROJECTOR_STORAGE_KEY = 'je_pesca_projector_mode';
 
 function downloadTextFile(filename: string, content: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -118,13 +116,7 @@ export function FishingServer({ onBack }: { onBack: () => void }) {
   const [autoResolveAllInput, setAutoResolveAllInput] = useState(true);
   const [pauseAfterMonthInput, setPauseAfterMonthInput] = useState(true);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [projectorMode, setProjectorMode] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(PROJECTOR_STORAGE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const { projectorMode } = useProjectorMode();
   const [copiedLink, setCopiedLink] = useState(false);
 
   const [networkInfo, setNetworkInfo] = useState<NetworkInfo>({
@@ -148,17 +140,6 @@ export function FishingServer({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     soundEnabledRef.current = soundEnabled;
   }, [soundEnabled]);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        PROJECTOR_STORAGE_KEY,
-        projectorMode ? '1' : '0',
-      );
-    } catch {
-      // Ignore storage errors
-    }
-  }, [projectorMode]);
 
   useEffect(() => {
     let active = true;
@@ -526,29 +507,15 @@ export function FishingServer({ onBack }: { onBack: () => void }) {
           ? 'bg-[#451A03] text-[#FDE68A] border-[#B45309]'
           : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]';
 
-  const projectorToggleBtn = (
-    <button
-      type="button"
-      aria-pressed={projectorMode}
-      onClick={() => setProjectorMode((v) => !v)}
-      title="Alternar modo proyector de alto contraste"
-      className={`inline-flex items-center gap-1.5 border text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
-        projectorMode
-          ? 'bg-[#38BDF8] text-[#020617] border-[#38BDF8]'
-          : th.btnSec
-      }`}
-    >
-      <Monitor className="w-3.5 h-3.5" />
-      <span className="hidden md:inline">
-        {projectorMode ? 'Proyector activo' : 'Modo proyector'}
-      </span>
-    </button>
-  );
+  const projectorToggleBtn = <ProjectorToggleButton />;
 
   // LOADING / CONNECTING
   if (!roomState || !roomCode || !hostToken) {
     return (
-      <div className={`min-h-screen flex flex-col items-center justify-center p-6 ${th.page}`}>
+      <div className={`min-h-screen flex flex-col items-center justify-center p-6 relative ${th.page}`}>
+        <div className="fixed top-4 right-4 z-30">
+          <ProjectorToggleButton compactLabel />
+        </div>
         <div className={`border rounded-2xl shadow-sm p-8 text-center max-w-md w-full flex flex-col items-center gap-4 ${th.card}`}>
           <div className="w-12 h-12 rounded-xl bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
             {connected ? (
