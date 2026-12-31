@@ -319,7 +319,7 @@ npm run build
 - **Windows (CMD / Símbolo del sistema):**
 
   ```cmd
-  set NODE_ENV=production && npm start
+  set "NODE_ENV=production" && npm start
   ```
 
 > **Para detener el servidor:** pulsa `Ctrl + C` en la terminal donde se esté ejecutando.
@@ -392,6 +392,8 @@ Sustituye `localhost` por la **IP del ordenador del profesor** (por ejemplo `htt
   - Si apagas o reinicias el servidor, las salas activas se cierran. Utiliza los botones **Guardar (`.json`)** en Mercado Inmobiliario o Ecosistema Pesquero, descarga los **paquetes `.json`/`.csv`** en Línea de Orden, Sala de Escape y Subasta del Conocimiento, y exporta **CSV / TXT** al finalizar en las seis actividades para conservar los datos.
 - **El puerto `3000` ya está en uso:**
   - Cierra la otra terminal o proceso de Node.js que esté usando el puerto `3000` y vuelve a arrancar el servidor.
+- **Error `Cannot GET /` al abrir `http://localhost:3000`:**
+  - Ocurre cuando el servidor arranca con `NODE_ENV=production` sin haberse generado antes `dist/index.html` (por ejemplo, si faltó ejecutar `npm run build`). Ejecuta primero `npm run build` y después arranca con `npm start` (o usa `npm run dev`). El servidor ahora muestra un aviso claro y arranca con Vite como respaldo si falta la compilación.
 
 ---
 

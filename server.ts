@@ -1186,30 +1186,65 @@ async function startServer(): Promise<void> {
     });
   });
 
-  const isProd = process.env.NODE_ENV === 'production';
-  if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: false,
-        allowedHosts: true,
-      },
-      appType: 'spa',
+  const isProd = process.env.NODE_ENV?.trim() === 'production';
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndexPath = path.join(distDir, 'index.html');
+  const hasDistBuild = fs.existsSync(distIndexPath);
+
+  let modeLabel = 'producción (dist/)';
+  if (isProd && hasDistBuild) {
+    app.use(express.static(distDir));
+    app.get('/{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
+      res.sendFile('index.html', { root: distDir });
     });
-    app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.get('/{*splat}', (_req, res) => {
-        res.sendFile(path.join(distDir, 'index.html'));
+    if (isProd && !hasDistBuild) {
+      console.warn(
+        `[server] No se encontró "${distIndexPath}". Ejecuta "npm run build" para usar el modo producción; usando Vite temporalmente para servir la interfaz.`,
+      );
+      modeLabel = 'respaldo Vite (falta dist/)';
+    } else {
+      modeLabel = 'desarrollo (Vite)';
+    }
+    try {
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        root: __dirname,
+        server: {
+          middlewareMode: true,
+          hmr: false,
+          allowedHosts: true,
+        },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } catch (err) {
+      console.error(
+        '[server] No se pudo iniciar Vite ni se encontró dist/index.html:',
+        err,
+      );
+      modeLabel = 'sin interfaz compilada';
+      app.get('/{*splat}', (req, res, next) => {
+        if (req.path.startsWith('/api/')) {
+          next();
+          return;
+        }
+        res
+          .status(503)
+          .type('text/plain; charset=utf-8')
+          .send(
+            'La interfaz no está compilada (falta dist/index.html). Ejecuta "npm run build" y vuelve a iniciar el servidor.',
+          );
       });
     }
   }
 
   server.listen(PORT, HOST, () => {
-    console.log(`Server listening on http://${HOST}:${PORT}`);
+    console.log(`Server listening on http://${HOST}:${PORT} [${modeLabel}]`);
   });
 }
 
